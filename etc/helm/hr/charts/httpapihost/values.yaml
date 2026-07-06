@@ -1,0 +1,4 @@
+image:
+  repository: "hr/httpapihost"
+  tag: "latest"
+  pullPolicy: IfNotPresent

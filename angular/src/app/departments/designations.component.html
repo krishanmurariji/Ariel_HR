@@ -1,0 +1,200 @@
+<div class="container py-4">
+
+  <!-- HEADER -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+      <h4 class="mb-0">Designation Management</h4>
+      <small class="text-muted">Manage employee roles and hierarchy</small>
+    </div>
+
+    <div class="d-flex gap-2">
+
+      <!-- ✅ SEARCH -->
+      <input class="form-control"
+             placeholder="Search..."
+             [(ngModel)]="search"
+             style="width:220px;">
+
+      <!-- ✅ STATUS FILTER -->
+      <select class="form-select"
+              [(ngModel)]="status"
+              style="width:150px;">
+        <option value="all">All</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+
+      <!-- ADD BUTTON -->
+      <button class="btn btn-primary"
+              (click)="openCreate()">
+        Add Designation
+      </button>
+
+    </div>
+  </div>
+
+  <!-- GRID -->
+  <div class="row g-3">
+
+    <div class="col-md-6 col-lg-4" *ngFor="let d of filtered">
+      <div class="card h-100 shadow-sm" [class.opacity-50]="!d.isActive">
+
+        <div class="card-body">
+
+          <div class="d-flex align-items-center mb-2">
+
+            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                 [style.width.px]="40"
+                 [style.height.px]="40">
+              {{ d.name?.charAt(0) }}
+            </div>
+
+            <div class="flex-grow-1">
+              <strong>{{ d.name }}</strong><br>
+              <small class="text-muted">{{ d.code }}</small><br>
+              <small class="text-muted">
+                {{ d.departmentName || 'No Department' }}
+              </small>
+            </div>
+
+            <span class="badge"
+                  [ngClass]="d.isActive ? 'bg-success' : 'bg-danger'">
+              {{ d.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
+
+          <div class="mb-2">
+            <span class="badge bg-info">Level {{ d.level }}</span>
+          </div>
+
+          <p class="text-muted small">
+            {{ d.description || 'No description available' }}
+          </p>
+
+          <div class="d-flex justify-content-end gap-2">
+
+            <button class="btn btn-sm btn-outline-info"
+                    (click)="viewDetails(d)">
+              View
+            </button>
+
+            <button class="btn btn-sm btn-outline-primary"
+                    *ngIf="d.isActive"
+                    (click)="openEdit(d)">
+              Edit
+            </button>
+
+            <button class="btn btn-sm btn-outline-danger"
+                    *ngIf="d.isActive"
+                    (click)="deactivate(d)">
+              Deactivate
+            </button>
+
+            <button class="btn btn-sm btn-outline-success"
+                    *ngIf="!d.isActive"
+                    (click)="activate(d)">
+              Activate
+            </button>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="designations.length === 0"
+         class="text-center text-muted w-100 py-5">
+      No designations found
+    </div>
+
+  </div>
+
+  <!-- FORM MODAL -->
+  <div class="modal fade show d-block"
+       *ngIf="showModal"
+       style="background: rgba(0,0,0,0.5);">
+
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h5 class="modal-title">
+            {{ editId ? 'Edit Designation' : 'Add Designation' }}
+          </h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <div class="modal-body">
+
+          <input class="form-control mb-2"
+                 placeholder="Name"
+                 [(ngModel)]="form.name">
+
+          <input class="form-control mb-2"
+                 placeholder="Code"
+                 [(ngModel)]="form.code">
+
+          <select class="form-select mb-2"
+                  [(ngModel)]="form.departmentId">
+
+            <option [ngValue]="null">Select Department</option>
+
+            <option *ngFor="let dept of departments"
+                    [ngValue]="dept.id">
+              {{ dept.name }}
+            </option>
+
+          </select>
+
+          <input type="number"
+                 class="form-control mb-2"
+                 placeholder="Level"
+                 [(ngModel)]="form.level">
+
+          <textarea class="form-control"
+                    rows="2"
+                    placeholder="Description"
+                    [(ngModel)]="form.description">
+          </textarea>
+
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+          <button class="btn btn-primary" (click)="save()">Save</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAILS -->
+  <div class="modal fade show d-block"
+       *ngIf="showDetails"
+       style="background: rgba(0,0,0,0.5);">
+
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h5 class="modal-title">{{ selected?.name }}</h5>
+          <button type="button" class="btn-close" (click)="showDetails=false"></button>
+        </div>
+
+        <div class="modal-body">
+          <p><strong>Code:</strong> {{ selected?.code }}</p>
+          <p><strong>Level:</strong> {{ selected?.level }}</p>
+          <p><strong>Department:</strong> {{ selected?.departmentName || '-' }}</p>
+          <p>{{ selected?.description }}</p>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="showDetails=false">Close</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>

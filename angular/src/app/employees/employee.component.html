@@ -1,0 +1,404 @@
+
+
+<!-- Page Header -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">Employees</h4>
+    <p class="text-muted small mb-0">Manage all employee records and onboarding</p>
+  </div>
+  <button class="btn btn-primary" *ngIf="canCreate" (click)="openCreate()">
+    <i class="fas fa-user-plus me-1"></i> New Employee
+  </button>
+</div>
+
+<!-- Filter Bar -->
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+  <div class="input-group input-group-sm" style="max-width:240px">
+    <span class="input-group-text"><i class="fas fa-search"></i></span>
+    <input class="form-control" type="text" placeholder="Search employees..."
+           [(ngModel)]="filter" (keyup.enter)="search()" />
+    <button *ngIf="filter" class="btn btn-outline-secondary" type="button" (click)="filter=''; search()">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="input-group input-group-sm" style="max-width:200px">
+    <span class="input-group-text"><i class="fas fa-filter"></i></span>
+    <select class="form-select" [(ngModel)]="statusFilter" (change)="search()">
+      <option value="">All Statuses</option>
+      <option value="Probation">Probation</option>
+      <option value="Active">Active</option>
+      <option value="NoticeP">Notice Period</option>
+      <option value="Resigned">Resigned</option>
+      <option value="Exited">Exited</option>
+    </select>
+  </div>
+  <button class="btn btn-primary btn-sm" (click)="search()">
+    <i class="fas fa-search"></i> Search
+  </button>
+  <span class="text-muted small ms-auto" *ngIf="!loading">
+    {{ employees.length }} employee{{ employees.length !== 1 ? 's' : '' }}
+  </span>
+</div>
+
+<!-- Table Card -->
+<div class="card">
+
+  <!-- Skeleton -->
+  <div *ngIf="loading" class="p-3 placeholder-glow">
+    <div class="d-flex align-items-center gap-3 mb-3" *ngFor="let i of [1,2,3,4,5,6]">
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-4"></span>
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-2"></span>
+    </div>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && employees.length === 0" class="text-center py-5">
+    <i class="fas fa-users fs-1 text-muted mb-3 d-block"></i>
+    <div class="fw-semibold text-muted mb-1">No employees found</div>
+    <div class="text-muted small">Try adjusting your search or add a new employee.</div>
+    <button class="btn btn-primary" style="margin-top:16px" *ngIf="canCreate" (click)="openCreate()">
+      <i class="fas fa-user-plus me-1"></i> New Employee
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-responsive" *ngIf="!loading && employees.length > 0">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Employee</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Email</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Dept / Designation</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Branch</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Status</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-end"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let emp of employees; trackBy: trackById"
+            [class.opacity-50]="emp.isActive === false">
+
+          <!-- Name / Code -->
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 bg-primary-subtle text-primary" style="width:38px;height:38px;font-size:14px;">
+              {{ emp.firstName?.charAt(0)?.toUpperCase() }}
+            </div>
+            <div>
+              <div class="fw-semibold">{{ emp.firstName }} {{ emp.lastName }}</div>
+              <div class="text-muted small">{{ emp.employeeCode }}</div>
+            </div>
+          </div>
+        </td>
+          <!-- Email -->
+          <td class="text-muted small">{{ emp.email }}</td>
+
+          <!-- Dept / Designation -->
+          <td>
+            <div class="fw-medium">{{ emp.organizationName || '—' }}</div>
+            <div class="text-muted small">{{ emp.designationName || '—' }}</div>
+          </td>
+
+          <!-- Branch -->
+          <td class="small">{{ emp.branchName || '—' }}</td>
+
+          <!-- Status -->
+          <td>
+            <ng-container *ngIf="emp.isActive !== false; else inactiveBadge">
+              <span class="badge rounded-pill"
+                    [ngClass]="statusBadgeClass(emp.status)">
+                {{ stageLabel(emp.status) }}
+              </span>
+            </ng-container>
+            <ng-template #inactiveBadge>
+              <span class="badge rounded-pill bg-secondary-subtle text-secondary">
+                <i class="fas fa-ban" style="font-size:9px;"></i> Inactive
+              </span>
+            </ng-template>
+          </td>
+
+          <!-- Actions -->
+          <td class="text-end">
+            <div class="d-flex justify-content-end gap-1">
+              <ng-container *ngIf="emp.isActive !== false; else reactivateEmp">
+                <button *ngIf="canEdit" class="btn btn-sm btn-outline-secondary" title="Status actions"
+                        (click)="openStatusAction(emp)">
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <button *ngIf="canEdit" class="btn btn-sm btn-outline-secondary" title="Edit employee"
+                        (click)="openEdit(emp)">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <button *ngIf="canActivateDeactivate" class="btn btn-sm btn-outline-danger" title="Deactivate"
+                        (click)="deleteEmployee(emp)">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </ng-container>
+              <ng-template #reactivateEmp>
+                <button *ngIf="canActivateDeactivate" class="btn btn-sm btn-outline-success" (click)="reactivateEmployee(emp)">
+                  <i class="fas fa-undo"></i> Activate
+                </button>
+              </ng-template>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+<!-- ══════════════════════════════════════════════════════════════════
+     EMPLOYEE FORM MODAL
+══════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop fade show" *ngIf="showForm"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showForm" (click)="closeForm()">
+  <div class="modal-dialog modal-dialog-centered modal-xl" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+
+      <!-- Header -->
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+            <i class="fas fa-users"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">{{ editingId ? 'Edit Employee' : 'New Employee' }}</h5>
+            <div class="text-muted small" *ngIf="editingId">{{ form.firstName }} {{ form.lastName }} · {{ form.employeeCode }}</div>
+            <div class="text-muted small" *ngIf="!editingId">Fill in all required fields across the tabs</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="closeForm()"></button>
+      </div>
+
+      <!-- Tab Nav -->
+      <ul class="nav nav-tabs px-3 pt-2 flex-nowrap overflow-auto">
+        <li class="nav-item" *ngFor="let tab of empTabs">
+          <button type="button" class="nav-link position-relative"
+                  [class.active]="activeTab === tab.key"
+                  [class.text-danger]="empTabHasError(tab.key)"
+                  (click)="setActiveTab(tab.key)">
+            {{ tab.label }}
+            <span *ngIf="empTabHasError(tab.key)" class="position-absolute top-0 end-0 translate-middle p-1 bg-danger rounded-circle"></span>
+          </button>
+        </li>
+      </ul>
+
+      <!-- Body -->
+      <div class="modal-body" style="overflow-y:auto;">
+        <div class="alert alert-danger" *ngIf="formError">
+          <i class="fas fa-exclamation-circle me-1"></i> {{ formError }}
+        </div>
+
+        <app-personal-tab     *ngIf="activeTab==='personal'"
+          [form]="form" [submitted]="submitted" [fieldErrors]="empFieldErrors">
+        </app-personal-tab>
+        <app-address-tab      *ngIf="activeTab==='address'"
+          [form]="form" [submitted]="submitted" [fieldErrors]="empFieldErrors">
+        </app-address-tab>
+        <app-identity-tab     *ngIf="activeTab==='identity'"
+          [form]="form" [submitted]="submitted" [fieldErrors]="empFieldErrors">
+        </app-identity-tab>
+        <app-employment-tab   *ngIf="activeTab==='hiring'"
+          [form]="form" [submitted]="submitted" [fieldErrors]="empFieldErrors"
+          [organizations]="organizations" [branches]="branches" [shifts]="shifts"
+          [managers]="filteredManagers" [designations]="designations">
+        </app-employment-tab>
+        <app-education-tab    *ngIf="activeTab==='education'"
+          [form]="form" [submitted]="submitted"
+          (deleteRecord)="onDeleteEmpEducation($event)">
+        </app-education-tab>
+        <app-experience-tab   *ngIf="activeTab==='experience'"
+          [form]="form" [submitted]="submitted"
+          (deleteRecord)="onDeleteEmpExperience($event)">
+        </app-experience-tab>
+        <app-skills-tab       *ngIf="activeTab==='skills'"
+          [form]="form" [submitted]="submitted">
+        </app-skills-tab>
+        <app-documents-tab    *ngIf="activeTab==='documents'"
+          [form]="form" [submitted]="submitted"
+          [documentTypes]="documentTypes"
+          (deleteRecord)="onDeleteEmpDocument($event)"
+          (viewFile)="onViewDocumentFile($event)">
+        </app-documents-tab>
+        <app-probation-tab    *ngIf="activeTab==='probation'"
+          [form]="form" [submitted]="submitted" [fieldErrors]="empFieldErrors">
+        </app-probation-tab>
+        <app-bank-tab         *ngIf="activeTab==='bank'"
+          [form]="form" [submitted]="submitted" [fieldErrors]="empFieldErrors">
+        </app-bank-tab>
+        <app-compensation-tab *ngIf="activeTab==='compensation'"
+          [form]="form" [submitted]="submitted" [fieldErrors]="empFieldErrors"
+          [salaryStructures]="salaryStructures">
+        </app-compensation-tab>
+        <app-assets-tab       *ngIf="activeTab==='assets'"
+          [form]="form" [submitted]="submitted"
+          [editingId]="editingId"
+          [availableAssets]="availableAssets"
+          [availableLoading]="availableLoading"
+          [canManage]="canManageAssets"
+          (assetChanged)="onAssetChanged()">
+        </app-assets-tab>
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer flex-wrap">
+        <span class="text-muted small me-auto">
+          Tab {{ activeTabIndex() + 1 }} of {{ empTabs.length }}:
+          <strong class="text-body">{{ empTabs[activeTabIndex()]?.label }}</strong>
+        </span>
+        <div class="form-check" *ngIf="editingId">
+          <input class="form-check-input" type="checkbox" id="sendReinvite" [(ngModel)]="sendReinvite" />
+          <label class="form-check-label small" for="sendReinvite">Send re-invite email on save</label>
+        </div>
+        <button class="btn btn-outline-secondary" (click)="closeForm()">
+          <i class="fas fa-times me-1"></i> Cancel
+        </button>
+        <button class="btn btn-outline-secondary" *ngIf="activeTabIndex() < empTabs.length - 1" (click)="nextTab()">
+          Next <i class="fas fa-arrow-right ms-1"></i>
+        </button>
+        <button class="btn btn-primary" (click)="saveForm()" [disabled]="savingEmployee">
+          <span *ngIf="savingEmployee"><i class="fas fa-spinner fa-spin me-1"></i> Saving…</span>
+          <span *ngIf="!savingEmployee"><i class="fas fa-save me-1"></i> Save Employee</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     ASSIGN ASSET PANEL
+══════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop fade show" *ngIf="showAssignPanel"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showAssignPanel" (click)="closeAssignPanel()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title mb-0">Assign Asset</h5>
+        <button type="button" class="btn-close" (click)="closeAssignPanel()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Asset Code</label>
+          <div class="input-group">
+            <input class="form-control" type="text" placeholder="e.g. ASSET-001"
+                   [(ngModel)]="assignPanel.assetCode" (keyup.enter)="lookupAssetByCode()" />
+            <button class="btn btn-primary" (click)="lookupAssetByCode()">
+              <i class="fas fa-search"></i>
+            </button>
+          </div>
+        </div>
+        <div class="alert alert-success py-2" *ngIf="assignPanel.foundAsset">
+          <strong>{{ assignPanel.foundAsset.name }}</strong>
+          <span class="text-muted small ms-2">{{ assignPanel.foundAsset.category }}</span>
+        </div>
+        <div class="alert alert-danger py-2" *ngIf="assignPanel.lookupError">{{ assignPanel.lookupError }}</div>
+        <div class="mb-3" *ngIf="assignPanel.foundAsset">
+          <label class="form-label">Notes</label>
+          <input class="form-control" type="text" placeholder="Optional notes" [(ngModel)]="assignPanel.notes" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="closeAssignPanel()">Cancel</button>
+        <button class="btn btn-primary" *ngIf="assignPanel.foundAsset"
+                (click)="confirmAssignAsset()" [disabled]="assignPanel.saving">
+          <span *ngIf="assignPanel.saving"><i class="fas fa-spinner fa-spin me-1"></i> Assigning…</span>
+          <span *ngIf="!assignPanel.saving"><i class="fas fa-link me-1"></i> Assign</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     STATUS ACTION MODAL
+══════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop fade show" *ngIf="showStatusModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showStatusModal" (click)="closeStatusModal()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title mb-0">
+          <i class="fas fa-tasks text-primary me-2"></i>
+          Status Actions — {{ statusTarget?.firstName }} {{ statusTarget?.lastName }}
+        </h5>
+        <button type="button" class="btn-close" (click)="closeStatusModal()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger" *ngIf="statusError">
+          <i class="fas fa-exclamation-circle me-1"></i> {{ statusError }}
+        </div>
+
+        <!-- Confirm Probation -->
+        <ng-container *ngIf="statusTarget?.status === 'Probation'">
+          <div class="mb-3">
+            <label class="form-label">Confirmation Date</label>
+            <input class="form-control" type="date" [(ngModel)]="statusForm.confirmationDate" />
+          </div>
+        </ng-container>
+
+        <!-- Start Notice -->
+        <ng-container *ngIf="statusTarget?.status === 'Active'">
+          <div class="mb-3">
+            <label class="form-label">Notice Start Date *</label>
+            <input class="form-control" type="date" [(ngModel)]="statusForm.noticeStartDate" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Last Working Date</label>
+            <input class="form-control" type="date" [(ngModel)]="statusForm.lastWorkingDate" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Exit Reason</label>
+            <input class="form-control" type="text" placeholder="Resignation, Termination…" [(ngModel)]="statusForm.exitReason" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Notes</label>
+            <textarea class="form-control" [(ngModel)]="statusForm.notes" placeholder="Additional notes…"></textarea>
+          </div>
+        </ng-container>
+
+        <!-- Process Exit -->
+        <ng-container *ngIf="statusTarget?.status === 'NoticeP' || statusTarget?.status === 'Resigned'">
+          <div class="mb-3">
+            <label class="form-label">Exit Date</label>
+            <input class="form-control" type="date" [(ngModel)]="statusForm.exitDate" />
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="!['Probation','Active','NoticeP','Resigned'].includes(statusTarget?.status)">
+          <p class="text-muted small text-center py-3 mb-0">
+            No status actions available for current state.
+          </p>
+        </ng-container>
+      </div>
+
+      <div class="modal-footer">
+        <ng-container *ngIf="statusTarget?.status === 'Probation'">
+          <button class="btn btn-outline-secondary" (click)="closeStatusModal()">Cancel</button>
+          <button class="btn btn-success" (click)="submitConfirmProbation()" [disabled]="statusSaving">
+            <i class="fas fa-check-circle me-1"></i> Confirm Probation
+          </button>
+        </ng-container>
+        <ng-container *ngIf="statusTarget?.status === 'Active'">
+          <button class="btn btn-outline-secondary" (click)="closeStatusModal()">Cancel</button>
+          <button class="btn btn-danger" (click)="submitStartNotice()" [disabled]="statusSaving">
+            <i class="fas fa-sign-out-alt me-1"></i> Start Notice Period
+          </button>
+        </ng-container>
+        <ng-container *ngIf="statusTarget?.status === 'NoticeP' || statusTarget?.status === 'Resigned'">
+          <button class="btn btn-outline-secondary" (click)="closeStatusModal()">Cancel</button>
+          <button class="btn btn-danger" (click)="submitExit()" [disabled]="statusSaving">
+            <i class="fas fa-door-open me-1"></i> Process Exit
+          </button>
+        </ng-container>
+        <ng-container *ngIf="!['Probation','Active','NoticeP','Resigned'].includes(statusTarget?.status)">
+          <button class="btn btn-outline-secondary" (click)="closeStatusModal()">Close</button>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

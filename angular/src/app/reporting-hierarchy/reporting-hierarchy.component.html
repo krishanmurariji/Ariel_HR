@@ -1,0 +1,177 @@
+<!-- ══ Toast Stack ══════════════════════════════════════════════════════════ -->
+<div class="toast-stack">
+  <div *ngFor="let t of toasts" class="toast-item toast-{{ t.type }}" (click)="dismissToast(t.id)">
+    <i class="fas" [ngClass]="t.type==='success'?'fa-check-circle':t.type==='warning'?'fa-exclamation-triangle':'fa-times-circle'"></i>
+    <span>{{ t.message }}</span>
+    <button class="toast-close" (click)="dismissToast(t.id)">&times;</button>
+  </div>
+</div>
+
+<!-- ══ Page Shell ═══════════════════════════════════════════════════════════ -->
+<div >
+
+  <!-- ── Toolbar ─────────────────────────────────────────────────────────── -->
+  <div class="ot-toolbar">
+    <!-- Search -->
+    <div class="search-wrap" [class.has-val]="searchText">
+      <i class="fas fa-search"></i>
+      <input type="text" placeholder="Search employee" [(ngModel)]="searchText" />
+      <button *ngIf="searchText" (click)="clearSearch()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <!-- Go to -->
+    <div class="goto-group" *ngIf="result">
+      <span class="goto-label">Go to</span>
+      <button class="goto-btn" (click)="goToMyDepartment()">
+        <i class="fas fa-users"></i> <span>My Department</span>
+      </button>
+      <button class="goto-btn" (click)="goToTopOfOrg()">
+        <i class="fas fa-sitemap"></i> <span>Top of the Org</span>
+      </button>
+      <button class="goto-btn" (click)="goToMe()">
+        <i class="fas fa-user"></i> <span>Me</span>
+      </button>
+    </div>
+
+    <div class="toolbar-spacer"></div>
+
+    <!-- Download -->
+    <button class="icon-btn" (click)="exportCsv()" title="Download employee list (CSV)" *ngIf="result">
+      <i class="fas fa-download"></i>
+    </button>
+  </div>
+
+  <!-- Breadcrumb (only relevant once you've drilled into a specific person) -->
+  <nav class="breadcrumb-nav" *ngIf="result && currentRootId" aria-label="Breadcrumb">
+    <button class="crumb crumb-home" (click)="drillToTop()">
+      <i class="fas fa-building"></i> Top of the Org
+    </button>
+    <ng-container *ngFor="let anc of result.ancestors">
+      <i class="fas fa-chevron-right crumb-sep"></i>
+      <button class="crumb" (click)="drillToAncestor(anc)">
+        <span class="crumb-av" *ngIf="anc.profilePictureUrl">
+          <img [src]="anc.profilePictureUrl" [alt]="anc.fullName" (error)="$any($event.target).style.display='none'" />
+        </span>
+        <span class="crumb-av crumb-av-init" *ngIf="!anc.profilePictureUrl"
+              [style.background]="avatarColor(anc.fullName)">{{ initials(anc.fullName) }}</span>
+        {{ anc.fullName }}
+      </button>
+    </ng-container>
+    <i class="fas fa-chevron-right crumb-sep"></i>
+    <span class="crumb crumb-active">{{ result!.root.fullName }}</span>
+  </nav>
+
+  <!-- ── Loading skeleton ──────────────────────────────────────────────── -->
+  <div class="rh-content center-content" *ngIf="loading">
+    <div class="skeleton-wrap">
+      <div class="sk-card" *ngFor="let _ of [1,2,3,4,5]">
+        <div class="sk-avatar"></div>
+        <div class="sk-lines">
+          <div class="sk-line" style="width:55%"></div>
+          <div class="sk-line" style="width:35%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Empty state ───────────────────────────────────────────────────── -->
+  <div class="rh-content center-content"
+       *ngIf="!loading && result &&
+              result.root.directReports.length === 0 &&
+              result.root.id === '00000000-0000-0000-0000-000000000000'">
+    <div class="empty-state">
+      <div class="empty-icon"><i class="fas fa-sitemap"></i></div>
+      <p class="empty-title">No hierarchy yet</p>
+      <p class="empty-sub">Assign reporting managers to employees to build your org chart.</p>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       ORG TREE (horizontally + vertically scrollable, zoomable canvas)
+  ════════════════════════════════════════════════════════════════════ -->
+  <div class="org-wrap" *ngIf="!loading && result &&
+        !(result.root.directReports.length === 0 && result.root.id === '00000000-0000-0000-0000-000000000000')">
+
+    <div class="org-viewport" id="org-viewport" [class.panning]="isPanning" (mousedown)="onPanStart($event)">
+      <div class="org-canvas" [style.transform]="'scale(' + zoomLevel + ')'">
+        <div class="tree-root-row">
+          <ng-container *ngIf="result.root.id === '00000000-0000-0000-0000-000000000000'">
+            <ng-container *ngFor="let child of result.root.directReports">
+              <ng-container *ngIf="nodeVisible(child)">
+                <ng-container *ngTemplateOutlet="treeNode; context:{ $implicit: child }"></ng-container>
+              </ng-container>
+            </ng-container>
+          </ng-container>
+          <ng-container *ngIf="result.root.id !== '00000000-0000-0000-0000-000000000000'">
+            <ng-container *ngTemplateOutlet="treeNode; context:{ $implicit: result!.root }"></ng-container>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating zoom controls -->
+    <div class="zoom-controls">
+      <button (click)="zoomIn()" title="Zoom in" [disabled]="zoomLevel >= maxZoom"><i class="fas fa-plus"></i></button>
+      <button (click)="zoomOut()" title="Zoom out" [disabled]="zoomLevel <= minZoom"><i class="fas fa-minus"></i></button>
+      <button (click)="resetView()" title="Fit to screen"><i class="fas fa-expand"></i></button>
+    </div>
+  </div>
+
+</div><!-- /rh-shell -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     RECURSIVE TREE NODE
+══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #treeNode let-node>
+  <div class="tree-branch" *ngIf="nodeVisible(node)">
+
+    <!-- Card -->
+    <div class="node-card"
+         [id]="'org-node-' + node.id"
+         [class.highlighted]="matchesSearch(node) && searchText.trim()"
+         [class.dimmed]="node.status !== 'Active'"
+         (dblclick)="node.directReports.length > 0 && drillInto(node)">
+
+      <!-- Profile picture -->
+      <div class="node-avatar">
+        <img *ngIf="node.profilePictureUrl"
+             [src]="node.profilePictureUrl"
+             [alt]="node.fullName"
+             (error)="$any($event.target).style.display='none'; $any($event.target).nextElementSibling.style.display='flex'" />
+        <div class="node-initials"
+             [style.background]="avatarColor(node.fullName)"
+             [style.display]="node.profilePictureUrl ? 'none' : 'flex'">
+          {{ initials(node.fullName) }}
+        </div>
+      </div>
+
+      <!-- Info -->
+      <div class="node-info">
+        <div class="node-name">{{ node.fullName }}</div>
+        <div class="node-desig" *ngIf="node.designation">{{ node.designation }}</div>
+        <div class="node-location" *ngIf="node.location">{{ node.location }}</div>
+        <div class="node-dept" *ngIf="node.department">{{ node.department }}</div>
+      </div>
+    </div>
+
+    <!-- Connector + expand/collapse badge -->
+    <div class="connector-stem" *ngIf="node.directReports.length > 0">
+      <button class="count-badge"
+              (click)="toggleNode(node)"
+              [title]="node.expanded ? 'Collapse' : 'Expand (' + node.directReportCount + ' direct reports)'">
+        <i class="fas fa-minus" *ngIf="node.expanded"></i>
+        <span *ngIf="!node.expanded">{{ node.directReportCount }}</span>
+      </button>
+    </div>
+
+    <!-- Children -->
+    <div class="node-children" *ngIf="node.expanded && node.directReports.length > 0">
+      <ng-container *ngFor="let child of node.directReports">
+        <ng-container *ngIf="nodeVisible(child)">
+          <ng-container *ngTemplateOutlet="treeNode; context:{ $implicit: child }"></ng-container>
+        </ng-container>
+      </ng-container>
+    </div>
+  </div>
+</ng-template>

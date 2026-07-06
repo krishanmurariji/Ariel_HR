@@ -1,0 +1,90 @@
+<div>
+
+  <div *ngIf="!form.experiences?.length" class="text-center text-muted py-4">
+    <i class="fas fa-briefcase fa-2x mb-2 d-block"></i>
+    No experience records yet. Click "Add Experience" to begin.
+  </div>
+
+  <div *ngFor="let exp of form.experiences; let i = index" class="card border mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+      <span class="fw-semibold small">Experience {{ i + 1 }}{{ exp.companyName ? ' - ' + exp.companyName : '' }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeExperience(i)">
+        <i class="fas fa-trash"></i>
+      </button>
+    </div>
+    <div class="card-body">
+      <div class="row m-2">
+
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label fw-semibold">Company Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="exp.companyName" [name]="'company_' + i"
+                 [class.is-invalid]="submitted && !!rowError(exp, 'companyName')"
+                 placeholder="e.g. Infosys Ltd.">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(exp, 'companyName')">{{ rowError(exp, 'companyName') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label fw-semibold">Designation <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="exp.designation" [name]="'expDesg_' + i"
+                 [class.is-invalid]="submitted && !!rowError(exp, 'designation')"
+                 placeholder="e.g. Software Engineer">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(exp, 'designation')">{{ rowError(exp, 'designation') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label fw-semibold">Department</label>
+          <input type="text" class="form-control" [(ngModel)]="exp.department" [name]="'expDept_' + i"
+                 placeholder="e.g. Engineering">
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+          <label class="form-label fw-semibold">From Date <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" [(ngModel)]="exp.fromDate" [name]="'expFrom_' + i"
+                 [class.is-invalid]="submitted && !!rowError(exp, 'fromDate')">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(exp, 'fromDate')">{{ rowError(exp, 'fromDate') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+          <label class="form-label fw-semibold">To Date</label>
+          <input type="date" class="form-control" [(ngModel)]="exp.toDate" [name]="'expTo_' + i"
+                 [disabled]="exp.isCurrent"
+                 [class.is-invalid]="submitted && !!rowError(exp, 'toDate')">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(exp, 'toDate')">{{ rowError(exp, 'toDate') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3 d-flex align-items-end pb-1">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="exp.isCurrent"
+                   [name]="'isCurrent_' + i" [id]="'isCurrent_' + i"
+                   (ngModelChange)="onIsCurrentChange(exp)">
+            <label class="form-check-label" [for]="'isCurrent_' + i">Currently Working Here</label>
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+          <label class="form-label fw-semibold">Location</label>
+          <input type="text" class="form-control" [(ngModel)]="exp.location" [name]="'expLoc_' + i"
+                 placeholder="e.g. Mumbai, India">
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold">Description</label>
+          <textarea class="form-control" [(ngModel)]="exp.description" [name]="'expDesc_' + i"
+                    rows="2" placeholder="Key responsibilities and achievements (optional)"></textarea>
+        </div>
+
+        <div class="col-12" *ngIf="!exp.isCurrent">
+          <label class="form-label fw-semibold">Reason for Leaving</label>
+          <input type="text" class="form-control" [(ngModel)]="exp.reasonForLeaving" [name]="'reason_' + i"
+                 placeholder="e.g. Better opportunity, relocation, career growth">
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="btn btn-outline-primary btn-sm" (click)="addExperience()">
+    <i class="fas fa-plus me-1"></i>Add Experience
+  </button>
+
+</div>

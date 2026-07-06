@@ -1,0 +1,78 @@
+<div class="row g-3">
+
+  <div class="col-12">
+    <label class="form-label fw-semibold">Permanent Address</label>
+    <textarea class="form-control" [(ngModel)]="form.permanentAddress" name="permanentAddress" maxlength="300"
+              rows="2" placeholder="e.g. Flat 302, Sunshine Apartments, MG Road"
+              [class.is-invalid]="!!fieldErrors['permanentAddress']"></textarea>
+    <div class="invalid-feedback" *ngIf="fieldErrors['permanentAddress']">{{ fieldErrors['permanentAddress'] }}</div>
+  </div>
+
+  <div class="col-12 d-flex align-items-center gap-2">
+    <label class="form-label fw-semibold mb-0">Current Address</label>
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="copyPermanentToCurrent()">
+      <i class="fas fa-copy me-1"></i>Same as Permanent
+    </button>
+  </div>
+  <div class="col-12">
+    <textarea class="form-control" [(ngModel)]="form.currentAddress" name="currentAddress" maxlength="300"
+              rows="2" placeholder="e.g. Flat 302, Sunshine Apartments, MG Road"
+              [class.is-invalid]="!!fieldErrors['currentAddress']"></textarea>
+    <div class="invalid-feedback" *ngIf="fieldErrors['currentAddress']">{{ fieldErrors['currentAddress'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">City</label>
+    <input type="text" class="form-control" [(ngModel)]="form.city" name="city" maxlength="100" placeholder="e.g. Mumbai"
+           [class.is-invalid]="!!fieldErrors['city']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['city']">{{ fieldErrors['city'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">State</label>
+    <input type="text" class="form-control" [(ngModel)]="form.state" name="state" maxlength="100" placeholder="e.g. Maharashtra"
+           [class.is-invalid]="!!fieldErrors['state']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['state']">{{ fieldErrors['state'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Pin Code</label>
+    <input type="text" class="form-control" [(ngModel)]="form.pinCode" name="pinCode"
+           maxlength="6" placeholder="e.g. 400001"
+           [class.is-invalid]="!!fieldErrors['pinCode']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['pinCode']">{{ fieldErrors['pinCode'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Country</label>
+    <input type="text" class="form-control" [(ngModel)]="form.country" name="country" maxlength="100" placeholder="e.g. India"
+           [class.is-invalid]="!!fieldErrors['country']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['country']">{{ fieldErrors['country'] }}</div>
+  </div>
+
+  <div class="col-12"><hr class="my-1"></div>
+  <div class="col-12">
+    <p class="fw-semibold mb-2"><i class="fas fa-phone-alt text-muted me-1"></i>Emergency Contact</p>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Emergency Contact Name</label>
+    <input type="text" class="form-control" [(ngModel)]="form.emergencyContactName" name="emergencyContactName" maxlength="100" placeholder="e.g. Jane Doe"
+           [class.is-invalid]="!!fieldErrors['emergencyContactName']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['emergencyContactName']">{{ fieldErrors['emergencyContactName'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Relation</label>
+    <input type="text" class="form-control" [(ngModel)]="form.emergencyRelation" name="emergencyRelation" maxlength="50" placeholder="e.g. Spouse, Parent, Sibling">
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Emergency Phone</label>
+    <input type="tel" class="form-control" [(ngModel)]="form.emergencyPhone" name="emergencyPhone"
+           maxlength="10" placeholder="e.g. 9988776655"
+           [class.is-invalid]="!!fieldErrors['emergencyPhone']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['emergencyPhone']">{{ fieldErrors['emergencyPhone'] }}</div>
+  </div>
+
+</div>

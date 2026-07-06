@@ -1,0 +1,23 @@
+<!-- View Toggle Tabs -->
+<div class="container-fluid pt-3 pb-0">
+  <ul class="nav nav-pills mb-0">
+    <li class="nav-item">
+      <button type="button" class="nav-link"
+              [class.active]="viewMode === 'employees'"
+              (click)="viewMode = 'employees'">
+        <i class="fas fa-users me-1"></i>Employees
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link"
+              [class.active]="viewMode === 'candidates'"
+              (click)="viewMode = 'candidates'">
+        <i class="fas fa-user-tie me-1"></i>Recruitment / Candidates
+      </button>
+    </li>
+  </ul>
+</div>
+<hr class="my-0">
+
+<app-employee *ngIf="viewMode === 'employees'"></app-employee>
+<app-candidate *ngIf="viewMode === 'candidates'"></app-candidate>

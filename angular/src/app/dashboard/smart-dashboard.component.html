@@ -1,0 +1,6 @@
+<ng-container *ngIf="isHost; else tenantDashboard">
+  <app-host-dashboard />
+</ng-container>
+<ng-template #tenantDashboard>
+  <app-dashboard />
+</ng-template>

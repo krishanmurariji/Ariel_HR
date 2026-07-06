@@ -1,0 +1,23 @@
+<Solution>
+    <Configurations>
+        <Platform Name="Any CPU" />
+    </Configurations>
+    <Folder Name="/src/">
+        <Project Path="src/Ariel.HR.Domain/Ariel.HR.Domain.csproj" />
+        <Project Path="src/Ariel.HR.Application/Ariel.HR.Application.csproj" />
+        <Project Path="src/Ariel.HR.EntityFrameworkCore/Ariel.HR.EntityFrameworkCore.csproj" />
+        <Project Path="src/Ariel.HR.Domain.Shared/Ariel.HR.Domain.Shared.csproj" />
+        <Project Path="src/Ariel.HR.Application.Contracts/Ariel.HR.Application.Contracts.csproj" />
+        <Project Path="src/Ariel.HR.HttpApi/Ariel.HR.HttpApi.csproj" />
+        <Project Path="src/Ariel.HR.HttpApi.Client/Ariel.HR.HttpApi.Client.csproj" />
+        <Project Path="src/Ariel.HR.HttpApi.Host/Ariel.HR.HttpApi.Host.csproj" />
+        <Project Path="src/Ariel.HR.DbMigrator/Ariel.HR.DbMigrator.csproj" />
+    </Folder>
+    <Folder Name="/test/">
+        <Project Path="test/Ariel.HR.Application.Tests/Ariel.HR.Application.Tests.csproj" />
+        <Project Path="test/Ariel.HR.EntityFrameworkCore.Tests/Ariel.HR.EntityFrameworkCore.Tests.csproj" />
+        <Project Path="test/Ariel.HR.TestBase/Ariel.HR.TestBase.csproj" />
+        <Project Path="test/Ariel.HR.Domain.Tests/Ariel.HR.Domain.Tests.csproj" />
+        <Project Path="test/Ariel.HR.HttpApi.Client.ConsoleTestApp/Ariel.HR.HttpApi.Client.ConsoleTestApp.csproj" />
+    </Folder>
+</Solution>

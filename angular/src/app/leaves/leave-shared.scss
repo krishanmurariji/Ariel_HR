@@ -1,0 +1,108 @@
+// ── Design Tokens (kept only for the modal/toast/confirm system below) ───────
+// NOTE: this file is intentionally scoped down to the custom modal/toast
+// system only. Everything else (tables, badges, buttons, filters, forms,
+// balance cards, stats cards, type-select grid, toggle switches, skeletons)
+// has been migrated to plain Bootstrap classes directly in each dependent
+// component's template. The modal/toast system itself is a separate,
+// deferred migration to ABP's native ConfirmationService/ToasterService/<abp-modal>.
+$primary:       #4f46e5;
+$primary-light: #eef2ff;
+$success:       #10b981;
+$warning:       #f59e0b;
+$warning-light: #fef3c7;
+$danger:        #ef4444;
+$danger-light:  #fee2e2;
+$surface:       #ffffff;
+$bg:            #f1f5f9;
+$border:        #e2e8f0;
+$text:          #1e293b;
+$text-muted:    #64748b;
+$radius:        12px;
+$radius-sm:     8px;
+$shadow:        0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+
+// ── Host ───────────────────────────────────────────────────────────────────
+:host { display: block; background: $bg; min-height: 100%; padding: 24px; }
+
+// ── Toast Stack ────────────────────────────────────────────────────────────
+.toast-stack {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 10px; width: 320px;
+}
+.toast-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; border-radius: $radius-sm;
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -2px rgba(0,0,0,.04); cursor: pointer;
+  animation: slideIn .25s ease;
+  font-size: 14px; font-weight: 500;
+  .fas { font-size: 16px; flex-shrink: 0; }
+  span { flex: 1; }
+  .toast-close { background: none; border: none; font-size: 18px; opacity: .5; cursor: pointer; padding: 0; line-height: 1; }
+  &.toast-success { background: #f0fdf4; color: #166534; border-left: 4px solid $success; }
+  &.toast-error   { background: #fef2f2; color: #991b1b; border-left: 4px solid $danger; }
+  &.toast-warning { background: #fffbeb; color: #92400e; border-left: 4px solid $warning; }
+  &.toast-info    { background: $primary-light; color: #3730a3; border-left: 4px solid $primary; }
+}
+@keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+// ── Modal Overlay ──────────────────────────────────────────────────────────
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(15,23,42,.45);
+  backdrop-filter: blur(2px); z-index: 1040;
+  animation: fadeIn .2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+// ── Modal Panel ────────────────────────────────────────────────────────────
+.modal-panel {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  background: $surface; border-radius: $radius; box-shadow: 0 20px 40px rgba(0,0,0,.15);
+  width: 540px; max-width: calc(100vw - 32px); max-height: 90vh;
+  display: flex; flex-direction: column; z-index: 1050;
+  animation: popIn .2s cubic-bezier(.34,1.56,.64,1);
+}
+.modal-lg { width: 700px; }
+@keyframes popIn { from { transform: translate(-50%,-50%) scale(.95); opacity: 0; } to { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid $border;
+}
+.modal-title-group { display: flex; align-items: center; gap: 12px; }
+.modal-icon-wrap {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: $primary-light; color: $primary;
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: $text; }
+.modal-sub { font-size: 12px; color: $text-muted; margin-top: 2px; }
+.modal-close {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid $border;
+  background: none; cursor: pointer; color: $text-muted; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s; &:hover { background: $danger-light; color: $danger; border-color: $danger; }
+}
+.modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+.modal-footer {
+  padding: 16px 24px; border-top: 1px solid $border;
+  display: flex; justify-content: flex-end; gap: 10px;
+}
+
+// ── Confirm Modal ──────────────────────────────────────────────────────────
+.confirm-modal {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: $surface; border-radius: $radius; box-shadow: 0 20px 40px rgba(0,0,0,.18);
+  width: 400px; max-width: calc(100vw - 32px); padding: 32px 28px; z-index: 1060;
+  text-align: center; animation: popIn .2s cubic-bezier(.34,1.56,.64,1);
+}
+.confirm-icon {
+  width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 22px; margin: 0 auto 16px;
+  &.warn { background: $warning-light; color: $warning; }
+  &.danger { background: $danger-light; color: $danger; }
+}
+.confirm-title { font-size: 18px; font-weight: 700; color: $text; margin-bottom: 10px; }
+.confirm-body { font-size: 14px; color: $text-muted; line-height: 1.6; margin-bottom: 16px; }
+.confirm-remarks { text-align: left; margin-bottom: 20px; }
+.optional-label { font-weight: 400; color: $text-muted; font-size: 12px; }
+.confirm-actions { display: flex; justify-content: center; gap: 12px; }

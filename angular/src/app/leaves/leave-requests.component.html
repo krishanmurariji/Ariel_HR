@@ -1,0 +1,289 @@
+<!-- Toasts -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9999">
+  <div *ngFor="let t of toasts" class="toast show align-items-center border-0 mb-2"
+       [ngClass]="t.type==='success' ? 'text-bg-success' : t.type==='warning' ? 'text-bg-warning' : 'text-bg-danger'"
+       (click)="dismissToast(t.id)">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="fas" [ngClass]="t.type==='success' ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
+        <span>{{ t.message }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" (click)="dismissToast(t.id); $event.stopPropagation()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">Leave Requests</h4>
+    <p class="text-muted small mb-0">Review and action leave requests from your team</p>
+  </div>
+  <button class="btn btn-light border" (click)="load()"><i class="fas fa-sync-alt me-1"></i>Refresh</button>
+</div>
+
+
+<!-- Table Card -->
+<div class="card">
+  <!-- Loading -->
+  <div *ngIf="loading" class="placeholder-glow p-3">
+    <div class="d-flex gap-2 mb-2" *ngFor="let i of [1,2,3,4]">
+      <span class="placeholder col-6"></span><span class="placeholder col-4"></span>
+      <span class="placeholder col-2"></span><span class="placeholder col-2"></span>
+    </div>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && pendingLeaves.length === 0" class="text-center py-5">
+    <i class="fas fa-check-double fs-1 text-muted mb-3 d-block"></i>
+    <div class="fw-semibold text-muted mb-1">All caught up!</div>
+    <div class="text-muted small">No pending leave requests from your team right now.</div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-responsive" *ngIf="!loading && pendingLeaves.length > 0">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Employee</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Leave Type</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Period</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Days</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Reason</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Applied On</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let l of paged">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                   [style.background]="leaveTypeColor(l.leaveType)"
+                   style="width:34px;height:34px;font-size:13px;color:#fff;opacity:.85">{{ l.employeeName[0] }}</div>
+              <div>
+                <div class="fw-semibold" style="font-size:13.5px">{{ l.employeeName }}</div>
+                <div class="text-muted small">{{ l.employeeCode }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2 fw-medium text-nowrap">
+              <span [style.background]="leaveTypeColor(l.leaveType)" style="width:8px;height:8px;border-radius:50%"></span>
+              {{ leaveTypeLabel(l.leaveType) }}
+            </div>
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-1 text-nowrap small">
+              <span>{{ l.fromDate | date:'d MMM' }}</span>
+              <i class="fas fa-arrow-right text-muted"></i>
+              <span>{{ l.toDate | date:'d MMM yyyy' }}</span>
+            </div>
+          </td>
+          <td><span class="badge bg-secondary-subtle text-secondary rounded-pill">{{ l.numberOfDays }}d</span></td>
+          <td style="max-width:180px"><span class="text-truncate d-block text-muted small" [title]="l.reason">{{ l.reason }}</span></td>
+          <td><span class="text-muted small">{{ l.creationTime | date:'d MMM yyyy' }}</span></td>
+          <td class="text-end">
+            <div class="d-flex align-items-center justify-content-end gap-1">
+              <button class="btn btn-sm btn-outline-success" (click)="askApprove(l)" title="Approve"><i class="fas fa-check"></i></button>
+              <button class="btn btn-sm btn-outline-danger" (click)="openReject(l)" title="Reject"><i class="fas fa-times"></i></button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination-bar
+    *ngIf="!loading && pendingLeaves.length > 0"
+    [page]="page"
+    [pageSize]="pageSize"
+    [totalItems]="pendingLeaves.length"
+    (pageChange)="page = $event">
+  </app-pagination-bar>
+</div>
+
+<!-- Approve Confirm -->
+
+<div *ngIf="confirmApprove"
+     class="modal fade show d-block"
+     tabindex="-1"
+     style="background: rgba(0,0,0,.5);">
+
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-check-circle text-success me-2"></i>
+          Approve Leave
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="confirmApprove = null">
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <p class="mb-3">
+          Approve
+          <strong>{{ leaveTypeLabel(confirmApprove.leaveType) }}</strong>
+          for
+          <strong>{{ confirmApprove.employeeName }}</strong>?
+        </p>
+
+        <div class="border rounded p-3 bg-light small mb-3">
+          <div>
+            <strong>Duration:</strong>
+            {{ confirmApprove.fromDate | date:'d MMM' }}
+            -
+            {{ confirmApprove.toDate | date:'d MMM yyyy' }}
+          </div>
+
+          <div>
+            <strong>Days:</strong>
+            {{ confirmApprove.numberOfDays }}
+          </div>
+        </div>
+
+        <label class="form-label">
+          Remarks
+          <span class="text-muted">(Optional)</span>
+        </label>
+
+        <textarea
+          class="form-control"
+          rows="3"
+          [(ngModel)]="approveRemarks"
+          placeholder="Add remarks...">
+        </textarea>
+
+      </div>
+
+      <div class="modal-footer">
+        <button
+          class="btn btn-outline-secondary"
+          (click)="confirmApprove = null">
+          Cancel
+        </button>
+
+        <button
+          class="btn btn-success"
+          (click)="doApprove()"
+          [disabled]="approving">
+
+          <i class="fas fa-check me-1"></i>
+
+          {{ approving ? 'Approving...' : 'Approve' }}
+
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div *ngIf="rejectTarget"
+     class="modal fade show d-block"
+     tabindex="-1"
+     style="background: rgba(0,0,0,.5);">
+
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header">
+
+        <h5 class="modal-title text-danger">
+          <i class="fas fa-times-circle me-2"></i>
+          Reject Leave Request
+        </h5>
+
+        <button
+          type="button"
+          class="btn-close"
+          (click)="rejectTarget = null">
+        </button>
+
+      </div>
+
+      <div class="modal-body">
+
+        <div class="card bg-light border-0 mb-3">
+          <div class="card-body small">
+
+            <div class="mb-2">
+              <strong>Employee:</strong>
+              {{ rejectTarget.employeeName }}
+            </div>
+
+            <div class="mb-2">
+              <strong>Leave Type:</strong>
+              {{ leaveTypeLabel(rejectTarget.leaveType) }}
+            </div>
+
+            <div class="mb-2">
+              <strong>Duration:</strong>
+              {{ rejectTarget.fromDate | date:'d MMM' }}
+              -
+              {{ rejectTarget.toDate | date:'d MMM yyyy' }}
+            </div>
+
+            <div class="mb-2">
+              <strong>Days:</strong>
+              {{ rejectTarget.numberOfDays }}
+            </div>
+
+            <div *ngIf="rejectTarget.reason">
+              <strong>Reason:</strong>
+              {{ rejectTarget.reason }}
+            </div>
+
+          </div>
+        </div>
+
+        <label class="form-label">
+          Rejection Reason
+          <span class="text-danger">*</span>
+        </label>
+
+        <textarea
+          rows="4"
+          class="form-control"
+          [(ngModel)]="rejectRemarks"
+          [class.is-invalid]="rejectError"
+          placeholder="Enter rejection reason...">
+        </textarea>
+
+        <div class="invalid-feedback d-block" *ngIf="rejectError">
+          {{ rejectError }}
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button
+          class="btn btn-outline-secondary"
+          (click)="rejectTarget = null">
+          Cancel
+        </button>
+
+        <button
+          class="btn btn-danger"
+          (click)="doReject()"
+          [disabled]="rejecting">
+
+          <i class="fas fa-times me-1"></i>
+
+          {{ rejecting ? 'Rejecting...' : 'Reject Request' }}
+
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>

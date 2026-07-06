@@ -1,0 +1,266 @@
+<!-- Toast Stack -->
+<div class="toast-stack">
+  <div *ngFor="let t of toasts" class="toast-item toast-{{t.type}}" (click)="dismissToast(t.id)">
+    <i class="fas" [ngClass]="t.type==='success'?'fa-check-circle':t.type==='error'?'fa-exclamation-circle':'fa-info-circle'"></i>
+    <span>{{ t.message }}</span>
+    <button class="toast-close">&times;</button>
+  </div>
+</div>
+
+<!-- Page Header -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">Job Applications</h4>
+    <p class="text-muted small mb-0">Track and manage all candidate applications across job openings</p>
+  </div>
+  <button class="btn btn-primary" *ngIf="canCreate" (click)="openForm()">
+    <i class="fas fa-plus"></i> Add Application
+  </button>
+</div>
+
+<!-- Filter Bar -->
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+  <div class="input-group" style="width:auto;min-width:220px">
+    <span class="input-group-text"><i class="fas fa-briefcase"></i></span>
+    <select class="form-select" [(ngModel)]="filterJobId" (change)="loadApplications()" style="min-width:180px">
+      <option value="">All Job Openings</option>
+      <option *ngFor="let j of jobOpenings" [value]="j.id">{{ j.title }} ({{ j.jobCode }})</option>
+    </select>
+  </div>
+  <div class="input-group" style="width:auto;min-width:160px">
+    <span class="input-group-text"><i class="fas fa-filter"></i></span>
+    <select class="form-select" [(ngModel)]="filterStatus" (change)="loadApplications()">
+      <option value="">All Stages</option>
+      <option *ngFor="let s of applicationStatuses" [value]="s">{{ s }}</option>
+    </select>
+  </div>
+  <span class="text-muted small ms-auto" *ngIf="!loading">{{ totalCount }} application{{ totalCount !== 1 ? 's' : '' }}</span>
+</div>
+
+<!-- Table Card -->
+<div class="card">
+
+  <!-- Skeleton -->
+  <div *ngIf="loading" class="placeholder-glow p-3">
+    <div class="d-flex gap-3 mb-3" *ngFor="let i of [1,2,3,4,5]">
+      <span class="placeholder col-3"></span>
+      <span class="placeholder col-4"></span>
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-2"></span>
+    </div>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && applications.length === 0" class="text-center py-5">
+    <i class="fas fa-file-alt fs-1 text-muted mb-3 d-block"></i>
+    <div class="fw-semibold text-muted mb-1">No applications found</div>
+    <div class="text-muted small">Applications appear here when candidates apply to job openings.</div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-responsive" *ngIf="!loading && applications.length > 0">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th style="width:140px" class="text-uppercase small text-muted fw-bold text-nowrap">Applied On</th>
+        <th class="text-uppercase small text-muted fw-bold text-nowrap">Candidate</th>
+        <th class="text-uppercase small text-muted fw-bold text-nowrap">Job Opening</th>
+        <th style="width:160px" class="text-uppercase small text-muted fw-bold text-nowrap">Stage</th>
+        <th class="text-uppercase small text-muted fw-bold text-nowrap">Notes</th>
+        <th style="width:100px" class="text-uppercase small text-muted fw-bold text-nowrap text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let app of paged">
+        <!-- Applied Date -->
+        <td>
+          <span class="d-flex flex-column lh-sm">
+            <span class="fs-5 fw-bold">{{ app.applicationDate | date:'d' }}</span>
+            <span class="text-muted small">{{ app.applicationDate | date:'MMM yyyy' }}</span>
+          </span>
+        </td>
+        <!-- Candidate -->
+        <td>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 bg-primary-subtle text-primary" style="width:36px;height:36px;font-size:14px">{{ (app.employeeName || 'C')[0] }}</div>
+            <div>
+              <div class="fw-semibold">{{ app.employeeName || '—' }}</div>
+              <div class="text-muted small">{{ app.employeeEmail || ('Employee ID: ' + app.employeeId.substring(0,8) + '…') }}</div>
+            </div>
+          </div>
+        </td>
+        <!-- Job Opening -->
+        <td>
+          <div class="fw-medium">{{ app.jobTitle || '—' }}</div>
+          <div class="text-muted small" *ngIf="app.jobCode"><span class="font-monospace bg-light border rounded px-1 small text-muted">{{ app.jobCode }}</span></div>
+        </td>
+        <!-- Stage Badge -->
+        <td>
+          <ng-container *ngIf="isEmployed(app); else normalStage">
+            <span class="badge rounded-pill bg-success-subtle text-success" style="opacity:.7;cursor:default;">
+              <i class="fas fa-user-check me-1" style="font-size:10px;"></i>Employed
+            </span>
+          </ng-container>
+          <ng-template #normalStage>
+            <span class="badge rounded-pill" [ngClass]="statusBadge(app.status)" [ngStyle]="statusBadgeStyle(app.status)">{{ app.status }}</span>
+          </ng-template>
+        </td>
+        <!-- Notes -->
+        <td>
+          <span class="text-truncate d-block text-muted small" style="max-width:240px" *ngIf="app.interviewNotes">{{ app.interviewNotes }}</span>
+          <span class="text-muted small" *ngIf="!app.interviewNotes">—</span>
+        </td>
+        <!-- Actions -->
+        <td class="text-end">
+          <div class="d-flex align-items-center justify-content-end gap-1" *ngIf="!isEmployed(app); else disabledActions">
+            <button *ngIf="canEdit" class="btn btn-sm btn-outline-secondary" (click)="openStatusPanel(app)" title="Update Stage">
+              <i class="fas fa-exchange-alt"></i>
+            </button>
+            <button *ngIf="canEdit" class="btn btn-sm btn-outline-secondary" (click)="openForm(app)" title="Edit">
+              <i class="fas fa-pen"></i>
+            </button>
+            <button *ngIf="canActivateDeactivate" class="btn btn-sm btn-outline-secondary btn-outline-danger" (click)="askDelete(app)" title="Delete">
+              <i class="fas fa-trash-alt"></i>
+            </button>
+          </div>
+          <ng-template #disabledActions>
+            <span class="text-muted small" style="font-size:11px;" title="Candidate is now an employee">—</span>
+          </ng-template>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <!-- Pagination -->
+  <app-pagination-bar
+    *ngIf="!loading && applications.length > 0"
+    [page]="page"
+    [pageSize]="pageSize"
+    [totalItems]="applications.length"
+    (pageChange)="page = $event">
+  </app-pagination-bar>
+</div>
+
+<!-- ── Confirm Delete ─────────────────────────────────────────────────────── -->
+<div class="modal-overlay" *ngIf="confirmDelete" (click)="confirmDelete=null"></div>
+<div class="confirm-modal" *ngIf="confirmDelete">
+  <div class="confirm-icon danger"><i class="fas fa-trash-alt"></i></div>
+  <div class="confirm-title">Remove Application?</div>
+  <div class="confirm-body">
+    The application from <strong>{{ confirmDelete.employeeName || 'this candidate' }}</strong>
+    for <strong>{{ confirmDelete.jobTitle }}</strong> will be permanently removed.
+  </div>
+  <div class="confirm-actions">
+    <button class="btn btn-outline-secondary" (click)="confirmDelete=null">Cancel</button>
+    <button class="btn btn-danger" (click)="doDelete()"><i class="fas fa-trash-alt"></i>Delete</button>
+  </div>
+</div>
+
+<!-- ── Add / Edit Application Form ──────────────────────────────────────── -->
+<div class="modal-overlay" *ngIf="showForm" (click)="closeForm()"></div>
+<div class="form-panel" *ngIf="showForm">
+  <div class="form-header">
+    <div class="form-icon-wrap green"><i class="fas fa-file-alt"></i></div>
+    <div class="form-title-group">
+      <div class="form-title">{{ editingId ? 'Edit Application' : 'Add Application' }}</div>
+      <div class="form-subtitle">Record a candidate's application to a job opening</div>
+    </div>
+    <button class="modal-close" (click)="closeForm()"><i class="fas fa-times"></i></button>
+  </div>
+
+  <div class="form-body">
+    <div class="form-error-bar" *ngIf="formError">
+      <i class="fas fa-exclamation-triangle"></i> {{ formError }}
+    </div>
+
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Job Opening *</label>
+        <select class="form-select" [(ngModel)]="form.jobOpeningId" [disabled]="!!editingId">
+          <option value="">-- Select Job --</option>
+          <option *ngFor="let j of jobOpenings" [value]="j.id">{{ j.title }} ({{ j.jobCode }})</option>
+          <!-- When editing: show the assigned opening even if it is now Closed/OnHold (disabled) -->
+          <option *ngIf="assignedClosedOpening" [value]="assignedClosedOpening.id" disabled>
+            {{ assignedClosedOpening.title }} ({{ assignedClosedOpening.jobCode }}) — {{ assignedClosedOpening.status }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label">Candidate *</label>
+        <select class="form-select" [(ngModel)]="form.employeeId" [disabled]="!!editingId">
+          <option value="">-- Select Candidate --</option>
+          <option *ngFor="let e of employees" [value]="e.id">{{ e.fullName || e.name }} <span *ngIf="e.email">({{ e.email }})</span></option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Application Stage</label>
+        <select class="form-select" [(ngModel)]="form.status">
+          <option *ngFor="let s of applicationStatuses" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Interview Notes</label>
+      <textarea class="form-control" [(ngModel)]="form.interviewNotes" rows="4"
+                placeholder="Add any notes about the candidate, interview feedback, etc."></textarea>
+    </div>
+  </div>
+
+  <div class="form-footer">
+    <div class="footer-info">Fields marked with * are required.</div>
+    <div class="footer-actions">
+      <button class="btn btn-outline-secondary" (click)="closeForm()" [disabled]="saving">Cancel</button>
+      <button class="btn btn-primary" (click)="saveApplication()" [disabled]="saving">
+        <i class="fas fa-spinner fa-spin" *ngIf="saving"></i>
+        <i class="fas fa-save" *ngIf="!saving"></i>
+        {{ saving ? 'Saving…' : 'Save Application' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Status Update Panel ────────────────────────────────────────────────── -->
+<div class="modal-overlay" *ngIf="showStatusPanel" (click)="closeStatusPanel()"></div>
+<div class="status-panel" *ngIf="showStatusPanel">
+  <div class="status-header">
+    <div class="status-title">
+      <i class="fas fa-exchange-alt me-1" style="color:#4f46e5"></i>
+      Update Stage
+    </div>
+    <button class="modal-close" (click)="closeStatusPanel()"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="status-body">
+    <div class="status-candidate" *ngIf="statusTarget">
+      <span class="fw-semibold">{{ statusTarget.employeeName || 'Candidate' }}</span>
+      <span class="text-muted small"> — {{ statusTarget.jobTitle }}</span>
+    </div>
+    <div class="mb-3" style="margin-top:14px">
+      <label class="form-label">New Stage</label>
+      <div class="stage-grid">
+        <div *ngFor="let s of applicationStatuses" class="stage-chip"
+             [class.selected]="statusForm.status === s"
+             (click)="statusForm.status = s">
+          <span class="badge rounded-pill" [ngClass]="statusBadge(s)" [ngStyle]="statusBadgeStyle(s)">{{ s }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Notes (optional)</label>
+      <textarea class="form-control" [(ngModel)]="statusForm.interviewNotes" rows="3"
+                placeholder="Add feedback or next steps..."></textarea>
+    </div>
+  </div>
+  <div class="status-footer">
+    <button class="btn btn-outline-secondary" (click)="closeStatusPanel()">Cancel</button>
+    <button class="btn btn-primary" (click)="saveStatus()" [disabled]="savingStatus">
+      <i class="fas fa-spinner fa-spin" *ngIf="savingStatus"></i>
+      <i class="fas fa-check" *ngIf="!savingStatus"></i>
+      {{ savingStatus ? 'Saving…' : 'Update Stage' }}
+    </button>
+  </div>
+</div>

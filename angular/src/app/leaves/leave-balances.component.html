@@ -1,0 +1,267 @@
+
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">Leave Balances</h4>
+    <p class="text-muted small mb-0">Manage and allocate leave balances for all employees</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button *ngIf="canEdit" class="btn btn-outline-secondary" (click)="openAllocate()"><i class="fas fa-plus me-1"></i>Allocate Single</button>
+    <button *ngIf="canCreate" class="btn btn-primary" (click)="openBulk()"><i class="fas fa-users me-1"></i>Bulk Allocate</button>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+  <div class="input-group input-group-sm" style="max-width:220px">
+    <span class="input-group-text"><i class="fas fa-search"></i></span>
+    <input class="form-control" type="text" [(ngModel)]="filterEmp" (ngModelChange)="onSearchChange()" placeholder="Search employee..." />
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <label class="text-muted small fw-semibold">Year</label>
+    <input type="number" class="form-control form-control-sm d-inline-block" style="width:70px" [(ngModel)]="filterYear" (change)="loadBalances()" />
+  </div>
+  <span class="text-muted small ms-auto" *ngIf="!loading">{{ filteredBalances.length }} records</span>
+</div>
+
+<!-- Table Card -->
+<div class="card">
+  <div *ngIf="loading" class="p-3 placeholder-glow">
+    <div class="d-flex gap-3 mb-3" *ngFor="let i of [1,2,3,4,5]">
+      <span class="placeholder col-3"></span><span class="placeholder col-2"></span>
+      <span class="placeholder col-1"></span><span class="placeholder col-1"></span>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && filteredBalances.length === 0" class="text-center py-5">
+    <i class="fas fa-wallet fs-1 text-muted mb-3 d-block"></i>
+    <div class="fw-semibold text-muted mb-1">No balances found for {{ filterYear }}</div>
+    <div class="text-muted small">Use <strong>Bulk Allocate</strong> to set up leave balances for all active employees at once.</div>
+    <button *ngIf="canCreate" class="btn btn-primary mt-4" (click)="openBulk()"><i class="fas fa-users me-1"></i>Bulk Allocate Now</button>
+  </div>
+
+  <div class="table-responsive" *ngIf="!loading && filteredBalances.length > 0">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Employee</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Leave Type</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Year</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-center">Allocated</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-center">Taken</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-center">Pending</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-center">Available</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-center">Usage</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-end"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let b of pagedBalances">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="avatar rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width:32px;height:32px;font-size:12px;color:#fff;opacity:.85" [style.background]="leaveTypeColor(b.leaveType)">{{ (b.employeeName || '?')[0] }}</div>
+              <div>
+                <div class="fw-semibold" style="font-size:13px">{{ b.employeeName || '—' }}</div>
+                <div class="text-muted small">{{ b.employeeCode }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="rounded-circle d-inline-block flex-shrink-0" style="width:8px;height:8px" [style.background]="leaveTypeColor(b.leaveType)"></span>
+              {{ leaveTypeLabel(b.leaveType) }}
+            </div>
+          </td>
+          <td><span class="badge bg-light text-secondary">{{ b.year }}</span></td>
+          <td class="text-center fw-semibold">{{ b.allocated }}</td>
+          <td class="text-center fw-semibold text-danger">{{ b.taken }}</td>
+          <td class="text-center fw-semibold text-warning">{{ b.pending }}</td>
+          <td class="text-center fw-semibold" [class.text-success]="balanceColor(b)==='success'" [class.text-warning]="balanceColor(b)==='warning'" [class.text-danger]="balanceColor(b)==='danger'">
+            <strong>{{ b.available }}</strong>
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="progress" style="height:6px;min-width:60px;flex:1">
+                <div class="progress-bar"
+                     [style.width.%]="b.allocated > 0 ? ((b.allocated - b.available) / b.allocated * 100) : 0"
+                     [style.background]="leaveTypeColor(b.leaveType)"></div>
+              </div>
+              <span class="text-muted small text-nowrap">{{ b.allocated > 0 ? ((b.allocated - b.available) / b.allocated * 100 | number:'1.0-0') : 0 }}%</span>
+            </div>
+          </td>
+          <td class="text-end">
+            <div class="d-flex align-items-center justify-content-end gap-1">
+              <button *ngIf="canEdit" class="btn btn-sm btn-outline-secondary" (click)="openEdit(b)" title="Edit"><i class="fas fa-pencil-alt"></i></button>
+              <button *ngIf="canDelete" class="btn btn-sm btn-outline-danger" (click)="askDelete(b)" title="Delete"><i class="fas fa-trash-alt"></i></button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination-bar
+    *ngIf="!loading && filteredBalances.length > 0"
+    [page]="page"
+    [pageSize]="pageSize"
+    [totalItems]="filteredBalances.length"
+    (pageChange)="page = $event">
+  </app-pagination-bar>
+</div>
+<!-- Toasts -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9999">
+  <div *ngFor="let t of toasts" class="toast show align-items-center border-0 mb-2"
+       [ngClass]="t.type==='success' ? 'text-bg-success' : t.type==='warning' ? 'text-bg-warning' : 'text-bg-danger'"
+       (click)="dismissToast(t.id)">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="fas" [ngClass]="t.type==='success' ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
+        <span>{{ t.message }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" (click)="dismissToast(t.id); $event.stopPropagation()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Header / Filter Bar / Table Card: unchanged -->
+
+<!-- Bulk Allocate Modal -->
+<div class="modal-backdrop fade show" *ngIf="showBulkModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showBulkModal" (click)="showBulkModal=false">
+  <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+            <i class="fas fa-users"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">Bulk Allocate Leave Balances</h5>
+            <div class="text-muted small">Sets defaults for all active employees. Existing records are skipped.</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="showBulkModal=false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Allocation Year</label>
+          <input type="number" class="form-control" style="max-width:120px" [(ngModel)]="bulkForm['year']" />
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4" *ngFor="let t of BULK_TYPES">
+            <label class="form-label">{{ t.label }}</label>
+            <div class="d-flex align-items-center gap-2">
+              <input type="number" class="form-control" [(ngModel)]="bulkForm[t.key]" min="0" />
+              <span class="text-muted small">days</span>
+            </div>
+          </div>
+        </div>
+        <div class="alert mt-3" *ngIf="bulkResult" [class.alert-success]="bulkResultType==='success'" [class.alert-danger]="bulkResultType==='error'">
+          <i class="fas" [ngClass]="bulkResultType==='success'?'fa-check-circle':'fa-exclamation-circle'"></i>
+          {{ bulkResult }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="showBulkModal=false">Close</button>
+        <button class="btn btn-primary" (click)="submitBulk()" [disabled]="bulkSaving">
+          <i class="fas me-1" [ngClass]="bulkSaving?'fa-spinner fa-spin':'fa-check'"></i>
+          {{ bulkSaving ? 'Allocating...' : 'Run Bulk Allocate' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Single Allocate Modal -->
+<div class="modal-backdrop fade show" *ngIf="showAllocateModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showAllocateModal" (click)="showAllocateModal=false">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+            <i class="fas" [ngClass]="editingBalance ? 'fa-pencil-alt' : 'fa-plus'"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">{{ editingBalance ? 'Edit Leave Balance' : 'Allocate Leave Balance' }}</h5>
+            <div class="text-muted small">{{ editingBalance ? 'Update allocated days for this record' : 'Assign leave days to a specific employee' }}</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="showAllocateModal=false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3" *ngIf="!editingBalance">
+          <label class="form-label">Employee <span class="text-danger">*</span></label>
+          <select class="form-select" [(ngModel)]="allocateForm.employeeId" [class.is-invalid]="allocateErrors['emp']">
+            <option value="">Select an employee...</option>
+            <option *ngFor="let e of employees" [value]="e.id">{{ e.firstName }} {{ e.lastName }} ({{ e.employeeCode }})</option>
+          </select>
+          <div class="invalid-feedback" *ngIf="allocateErrors['emp']"><i class="fas fa-exclamation-circle"></i> {{ allocateErrors['emp'] }}</div>
+        </div>
+        <div class="mb-3" *ngIf="editingBalance">
+          <label class="form-label">Employee</label>
+          <input class="form-control" [value]="editingBalance.employeeName" disabled />
+        </div>
+        <div class="mb-3" *ngIf="!editingBalance">
+          <label class="form-label">Leave Type <span class="text-danger">*</span></label>
+          <div class="d-flex flex-wrap gap-2">
+            <label *ngFor="let t of LEAVE_TYPES" class="btn btn-outline-secondary btn-sm" [class.active]="allocateForm.leaveType === t.value">
+              <input type="radio" [(ngModel)]="allocateForm.leaveType" [value]="t.value" hidden />
+              <span class="rounded-circle d-inline-block me-1" style="width:8px;height:8px" [style.background]="t.color"></span>{{ t.label }}
+            </label>
+          </div>
+        </div>
+        <div class="mb-3" *ngIf="editingBalance">
+          <label class="form-label">Leave Type</label>
+          <input class="form-control" [value]="leaveTypeLabel(editingBalance.leaveType)" disabled />
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Year <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" [(ngModel)]="allocateForm.year" [disabled]="!!editingBalance" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Days Allocated <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" [(ngModel)]="allocateForm.allocated" min="0" [class.is-invalid]="allocateErrors['days']" />
+            <div class="invalid-feedback" *ngIf="allocateErrors['days']"><i class="fas fa-exclamation-circle"></i> {{ allocateErrors['days'] }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="showAllocateModal=false">Cancel</button>
+        <button class="btn btn-primary" (click)="submitAllocate()" [disabled]="allocateSaving">
+          <i class="fas me-1" [ngClass]="allocateSaving?'fa-spinner fa-spin':'fa-save'"></i>
+          {{ allocateSaving ? 'Saving...' : 'Save Balance' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="modal-backdrop fade show" *ngIf="confirmDelete"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="confirmDelete" (click)="confirmDelete=null">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-body text-center pt-4">
+        <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3"
+             style="width:56px;height:56px;font-size:22px;">
+          <i class="fas fa-trash-alt"></i>
+        </div>
+        <h5 class="fw-bold mb-2">Delete Balance Record?</h5>
+        <p class="text-muted">
+          This will permanently delete the <strong>{{ leaveTypeLabel(confirmDelete.leaveType) }}</strong> balance for
+          <strong>{{ confirmDelete.employeeName }}</strong> ({{ confirmDelete.year }}).
+          The employee will show no allocation for this leave type.
+        </p>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pb-4">
+        <button class="btn btn-outline-secondary" (click)="confirmDelete=null">Cancel</button>
+        <button class="btn btn-danger" (click)="doDelete()" [disabled]="deleting">
+          <i class="fas fa-trash-alt me-1"></i>{{ deleting ? 'Deleting...' : 'Delete' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

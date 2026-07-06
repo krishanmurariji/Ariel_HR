@@ -1,0 +1,306 @@
+<!-- Toast Stack -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:1080">
+  <div *ngFor="let t of toasts"
+       class="toast show align-items-center border-0 mb-2"
+       [ngClass]="{'text-bg-success':t.type==='success','text-bg-danger':t.type==='error','text-bg-warning':t.type==='warning','text-bg-info':t.type==='info'}"
+       role="alert" (click)="dismissToast(t.id)">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="fas" [ngClass]="{'fa-check-circle':t.type==='success','fa-exclamation-circle':t.type==='error','fa-exclamation-triangle':t.type==='warning','fa-info-circle':t.type==='info'}"></i>
+        <span>{{ t.message }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Forgotten checkout warning banner -->
+<div class="alert alert-warning d-flex align-items-center py-2 mb-3" *ngIf="openLogIsPreviousDay && isViewingCurrentMonth">
+  <i class="fas fa-exclamation-triangle me-2"></i>
+  You forgot to check out on <strong>{{ openLog!.attendanceDate | date:'EEE, d MMM' }}</strong>.
+  Click <strong>Check Out</strong> to close it now, or regularize that day.
+</div>
+
+<!-- Page Header -->
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">My Attendance</h4>
+    <p class="text-muted small mb-0" *ngIf="shiftLabel"><i class="fas fa-business-time me-1"></i>{{ shiftLabel }}</p>
+    <p class="text-muted small mb-0" *ngIf="!shiftLabel && shiftLoaded">No shift assigned</p>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <!-- Check-In / Check-Out — only shown when viewing current month -->
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div *ngIf="todayDone && todayRegularized" class="badge bg-success-subtle text-success-emphasis px-3 py-2"><i class="fas fa-pen-check me-1"></i>Regularized — attendance set</div>
+      <div *ngIf="todayDone && !todayRegularized" class="badge bg-success-subtle text-success-emphasis px-3 py-2"><i class="fas fa-check-circle me-1"></i>Done for today</div>
+      <button *ngIf="canCheckIn && !todayDone" class="btn btn-success"
+              (click)="doCheckIn()" [disabled]="isCheckingIn">
+        <i class="fas" [ngClass]="isCheckingIn ? 'fa-spinner fa-spin' : 'fa-sign-in-alt'"></i>
+        {{ isCheckingIn ? 'Checking in...' : 'Check In' }}
+      </button>
+      <button *ngIf="canCheckOut" class="btn btn-warning"
+              (click)="tryCheckOut()" [disabled]="isCheckingOut"
+              [title]="checkOutButtonTitle">
+        <i class="fas" [ngClass]="isCheckingOut ? 'fa-spinner fa-spin' : 'fa-sign-out-alt'"></i>
+        {{ isCheckingOut ? 'Checking out...' : (openLogIsPreviousDay ? 'Check Out (Previous Day)' : 'Check Out') }}
+      </button>
+      <div class="d-flex gap-2" *ngIf="isViewingCurrentMonth && todayLog?.checkInTime">
+        <span class="badge rounded-pill bg-success-subtle text-success-emphasis"><i class="fas fa-arrow-right"></i>{{ fmtTime(todayLog!.checkInTime) }}</span>
+        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis" *ngIf="todayLog?.checkOutTime"><i class="fas fa-arrow-left"></i>{{ fmtTime(todayLog!.checkOutTime) }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-2 mb-3">
+  <div class="col">
+    <div class="card card-body text-center d-flex flex-column align-items-center gap-1 p-3">
+      <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 bg-success-subtle text-success-emphasis" style="width:36px;height:36px;font-size:15px"><i class="fas fa-check-circle"></i></div>
+      <div class="fs-4 fw-bold mb-0">{{ summaryPresent }}</div>
+      <div class="text-muted small fw-semibold text-uppercase">Present</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card card-body text-center d-flex flex-column align-items-center gap-1 p-3">
+      <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 bg-danger-subtle text-danger-emphasis" style="width:36px;height:36px;font-size:15px"><i class="fas fa-times-circle"></i></div>
+      <div class="fs-4 fw-bold mb-0">{{ summaryAbsent }}</div>
+      <div class="text-muted small fw-semibold text-uppercase">Absent</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card card-body text-center d-flex flex-column align-items-center gap-1 p-3">
+      <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 bg-primary-subtle text-primary-emphasis" style="width:36px;height:36px;font-size:15px"><i class="fas fa-umbrella-beach"></i></div>
+      <div class="fs-4 fw-bold mb-0">{{ summaryLeave }}</div>
+      <div class="text-muted small fw-semibold text-uppercase">Leave</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card card-body text-center d-flex flex-column align-items-center gap-1 p-3">
+      <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 bg-warning-subtle text-warning-emphasis" style="width:36px;height:36px;font-size:15px"><i class="fas fa-calendar-day"></i></div>
+      <div class="fs-4 fw-bold mb-0">{{ summaryHoliday }}</div>
+      <div class="text-muted small fw-semibold text-uppercase">Holidays</div>
+    </div>
+  </div>
+  <div class="col" *ngIf="shift">
+    <div class="card card-body text-center d-flex flex-column align-items-center gap-1 p-3">
+      <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 bg-secondary-subtle text-secondary-emphasis" style="width:36px;height:36px;font-size:15px"><i class="fas fa-moon"></i></div>
+      <div class="fs-4 fw-bold mb-0">{{ summaryOff }}</div>
+      <div class="text-muted small fw-semibold text-uppercase">Off Days</div>
+    </div>
+  </div>
+  <div class="col" *ngIf="summary?.totalWorkedHours">
+    <div class="card card-body text-center d-flex flex-column align-items-center gap-1 p-3">
+      <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 bg-primary-subtle text-primary-emphasis" style="width:36px;height:36px;font-size:15px"><i class="fas fa-clock"></i></div>
+      <div class="fs-4 fw-bold mb-0">{{ summary.totalWorkedHours | number:'1.0-1' }}h</div>
+      <div class="text-muted small fw-semibold text-uppercase">Worked</div>
+    </div>
+  </div>
+</div>
+
+<!-- Calendar Card -->
+<div class="card calendar-card">
+  <!-- Month Navigation -->
+  <div class="card-header cal-header d-flex align-items-center justify-content-center gap-4 bg-body-tertiary">
+    <button class="btn btn-sm btn-outline-secondary rounded-circle nav-btn" (click)="prevMonth()"><i class="fas fa-chevron-left"></i></button>
+    <span class="fs-5 fw-bold month-label">{{ monthLabel }}</span>
+    <button class="btn btn-sm btn-outline-secondary rounded-circle nav-btn" (click)="nextMonth()"><i class="fas fa-chevron-right"></i></button>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend-bar d-flex align-items-center gap-4 px-3 py-2 border-bottom bg-body-tertiary flex-wrap">
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium"><span class="ldot bg-success-subtle border border-success"></span>Present</div>
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium"><span class="ldot bg-success border border-success"></span>Checked In</div>
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium"><span class="ldot bg-danger-subtle border border-danger"></span>Absent</div>
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium"><span class="ldot bg-primary-subtle border border-primary"></span>Leave</div>
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium"><span class="ldot bg-warning-subtle border border-warning"></span>Holiday</div>
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium" *ngIf="shift"><span class="ldot bg-secondary-subtle border border-secondary"></span>Off Day</div>
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium"><span class="ldot ldot-halfday border border-secondary"></span>Half Day</div>
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium"><span class="ldot bg-info-subtle border border-info"></span>WFH</div>
+    <div class="legend-item d-flex align-items-center gap-2 small text-muted fw-medium"><i class="fas fa-clock text-warning" style="font-size:10px"></i>Reg. Pending</div>
+  </div>
+
+  <!-- Grid -->
+  <div class="cal-body card-body p-3">
+    <div *ngIf="loading" class="cal-loading d-flex flex-column align-items-center gap-3 py-5 text-muted">
+      <i class="fas fa-spinner fa-spin fa-2x"></i>
+      <span>Loading attendance...</span>
+    </div>
+    <div class="cal-grid" *ngIf="!loading">
+      <!-- Week Headers -->
+      <div class="week-header text-center small fw-bold text-uppercase text-muted" *ngFor="let d of weekHeaders">{{ d }}</div>
+
+      <!-- Day Cells -->
+      <div *ngFor="let cell of calendarDays"
+           class="day-cell status-{{cell.statusKey}}"
+           [class.today]="cell.isToday"
+           [class.other-month]="!cell.isCurrentMonth"
+           [class.clickable]="canRegularize(cell)"
+           (click)="openRegularize(cell)"
+           (mouseenter)="hoveredCell=cell"
+           (mouseleave)="hoveredCell=null">
+
+        <div class="cell-top d-flex align-items-start justify-content-between">
+          <span class="day-num fw-bold">{{ cell.dayNum }}</span>
+          <!-- Regularization request badge (status from FK join — no separate API call) -->
+          <span *ngIf="cell.log?.regularizationRequestId && cell.isCurrentMonth"
+                class="reg-badge"
+                [ngClass]="{'text-warning': cell.log?.regularizationStatus === 'Pending',
+                            'text-success': cell.log?.regularizationStatus === 'Approved',
+                            'text-danger': cell.log?.regularizationStatus === 'Rejected'}"
+                [title]="cell.log?.regularizationStatus === 'Pending' ? 'Regularization pending approval'
+                        : cell.log?.regularizationStatus === 'Approved' ? 'Regularization approved'
+                        : 'Regularization rejected'">
+            <i class="fas"
+               [ngClass]="{'fa-clock': cell.log?.regularizationStatus === 'Pending',
+                           'fa-check-circle': cell.log?.regularizationStatus === 'Approved',
+                           'fa-times-circle': cell.log?.regularizationStatus === 'Rejected'}"></i>
+          </span>
+        </div>
+
+        <!-- Holiday -->
+        <div class="cell-label holiday-text" *ngIf="cell.holiday && cell.isCurrentMonth">
+          <i class="fas fa-star"></i> {{ cell.holiday.name }}
+        </div>
+
+        <!-- Approved Leave -->
+        <div class="cell-label leave-text" *ngIf="cell.leave && !cell.holiday && cell.isCurrentMonth">
+          <i class="fas fa-umbrella-beach"></i> {{ leaveTypeLabel(cell.leave.leaveType) }}
+        </div>
+
+        <!-- Off day (shift-based) -->
+        <div class="cell-label off-text" *ngIf="cell.statusKey==='off' && cell.isCurrentMonth">
+          <i class="fas fa-moon"></i> Off
+        </div>
+
+        <!-- Present: show check-in time -->
+        <div class="cell-label" *ngIf="cell.statusKey==='present' && cell.isCurrentMonth">
+          <span class="time-mini">{{ fmtTime(cell.log?.checkInTime) }}</span>
+        </div>
+        <div class="cell-label partial-text" *ngIf="cell.statusKey==='partial' && cell.isCurrentMonth">
+          <i class="fas fa-circle blink"></i> In progress
+        </div>
+
+        <!-- Hover Tooltip -->
+        <div class="cell-tooltip d-flex flex-column gap-1" *ngIf="hoveredCell===cell && cell.isCurrentMonth && cell.statusKey!=='blank' && cell.statusKey!=='future'">
+          <div class="tt-title fw-bold">{{ cell.date | date:'EEEE, d MMM' }}</div>
+          <div *ngIf="cell.holiday" class="tt-row d-flex align-items-center gap-2"><i class="fas fa-star tt-icon holiday-icon"></i> {{ cell.holiday.name }}</div>
+          <div *ngIf="cell.leave" class="tt-row d-flex align-items-center gap-2"><i class="fas fa-umbrella-beach tt-icon leave-icon"></i> {{ leaveTypeLabel(cell.leave.leaveType) }}</div>
+          <div *ngIf="cell.log?.checkInTime" class="tt-row d-flex align-items-center gap-2"><i class="fas fa-sign-in-alt tt-icon"></i> Check-in: {{ fmtTime(cell.log?.checkInTime) }}</div>
+          <div *ngIf="cell.log?.checkOutTime" class="tt-row d-flex align-items-center gap-2"><i class="fas fa-sign-out-alt tt-icon"></i> Check-out: {{ fmtTime(cell.log?.checkOutTime) }}</div>
+          <div *ngIf="cell.log?.checkInTime && !cell.log?.checkOutTime" class="tt-row d-flex align-items-center gap-2 partial-text"><i class="fas fa-circle tt-icon blink"></i> Currently checked in</div>
+          <div *ngIf="cell.log?.workedHours" class="tt-row d-flex align-items-center gap-2"><i class="fas fa-clock tt-icon"></i> Worked: {{ cell.log!.workedHours | number:'1.1-1' }}h</div>
+          <div *ngIf="cell.log?.regularizationStatus === 'Pending'" class="tt-row d-flex align-items-center gap-2 text-warning"><i class="fas fa-clock tt-icon"></i> Regularization pending approval</div>
+          <div *ngIf="cell.log?.regularizationStatus === 'Approved'" class="tt-row d-flex align-items-center gap-2 text-success"><i class="fas fa-check-circle tt-icon"></i> Regularization approved</div>
+          <div *ngIf="cell.log?.regularizationStatus === 'Rejected'" class="tt-row d-flex align-items-center gap-2 text-danger">
+            <i class="fas fa-times-circle tt-icon"></i> Regularization rejected<span *ngIf="cell.log?.regularizationReviewerRemarks"> — {{ cell.log!.regularizationReviewerRemarks }}</span>
+          </div>
+          <div *ngIf="canRegularize(cell)" class="tt-hint fst-italic">
+            {{ cell.log?.regularizationStatus === 'Pending' ? 'Click to edit request' : 'Click to regularize' }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ LATE CHECK-IN MODAL ═══════ -->
+<div class="modal-backdrop fade show" *ngIf="showLateModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showLateModal" style="z-index:1055">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center pt-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning-emphasis mb-3" style="width:56px;height:56px">
+          <i class="fas fa-clock fs-4"></i>
+        </div>
+        <h5 class="modal-title mb-2">You're Running Late!</h5>
+        <p class="text-muted">
+          You checked in <strong>{{ lateMinutes }} minute{{ lateMinutes!==1?'s':'' }}</strong> after your shift start time.
+          Please ensure punctuality to avoid attendance penalties.
+        </p>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pb-4">
+        <button class="btn btn-primary" (click)="showLateModal=false">Got it, will take care</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ EARLY CHECK-OUT CONFIRM ═══════ -->
+<div class="modal-backdrop fade show" *ngIf="showEarlyModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showEarlyModal" style="z-index:1055">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center pt-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger-emphasis mb-3" style="width:56px;height:56px">
+          <i class="fas fa-exclamation-triangle fs-4"></i>
+        </div>
+        <h5 class="modal-title mb-2">Checking Out Early?</h5>
+        <p class="text-muted">
+          You are checking out <strong>{{ earlyMinutes }} minute{{ earlyMinutes!==1?'s':'' }}</strong> before your shift ends
+          ({{ shift?.endTime?.slice(0,5) }}).
+          Early check-out may be marked and could lead to a penalty. Are you sure?
+        </p>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pb-4">
+        <button class="btn btn-outline-secondary" (click)="showEarlyModal=false">Stay Back</button>
+        <button class="btn btn-danger" (click)="doCheckOut()"><i class="fas fa-sign-out-alt me-1"></i>Yes, Check Out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ REGULARIZE MODAL ═══════ -->
+<div class="modal-backdrop fade show" *ngIf="regularizeCell"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="regularizeCell" style="z-index:1055">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white" style="width:44px;height:44px">
+            <i class="fas fa-pen"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">Regularize Attendance</h5>
+            <div class="text-muted small">{{ regularizeCell.date | date:'EEEE, d MMMM yyyy' }}</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="regularizeCell=null"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Pending request — editing mode -->
+        <div *ngIf="editingRegRequestId" class="alert alert-warning py-2">
+          <i class="fas fa-clock me-2"></i>
+          <strong>Pending request</strong> — you can update the times or reason below until your manager reviews it.
+        </div>
+        <!-- No log at all -->
+        <div *ngIf="!editingRegRequestId && !regularizeCell.log?.regularizationRequestId && !regularizeCell.log" class="alert alert-warning py-2">
+          <i class="fas fa-exclamation-circle me-2"></i>No attendance record for this day. A new record will be created on approval.
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Check-in Time <span class="text-danger">*</span></label>
+            <input type="time" class="form-control" [(ngModel)]="regCheckIn" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Check-out Time <span class="text-danger">*</span></label>
+            <input type="time" class="form-control" [(ngModel)]="regCheckOut" />
+          </div>
+        </div>
+        <div class="mb-0 mt-3">
+          <label class="form-label">Reason <span class="text-danger">*</span></label>
+          <textarea class="form-control" [(ngModel)]="regReason"
+                    placeholder="Briefly explain why you are regularizing..." rows="3"></textarea>
+          <div class="invalid-feedback d-block" *ngIf="regReasonTouched && !regReason?.trim()">Reason is required.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="regularizeCell=null">Cancel</button>
+        <button class="btn btn-primary" (click)="submitRegularize()" [disabled]="regSubmitting || !regReason?.trim()">
+          <i class="fas me-1" [ngClass]="regSubmitting ? 'fa-spinner fa-spin' : (editingRegRequestId ? 'fa-save' : 'fa-paper-plane')"></i>
+          {{ regSubmitting ? 'Submitting...' : (editingRegRequestId ? 'Update Request' : 'Submit Request') }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,309 @@
+<!-- Toast Notifications -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:1080">
+  <div *ngFor="let t of toasts"
+       class="toast show align-items-center border-0 mb-2"
+       [ngClass]="t.type==='success' ? 'text-bg-success' : 'text-bg-danger'"
+       role="alert" (click)="dismissToast(t.id)">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="fas" [ngClass]="t.type==='success'?'fa-check-circle':'fa-exclamation-circle'"></i>
+        <span>{{ t.message }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Page Header -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">Regularization Requests</h4>
+    <p class="text-muted small mb-0">Request corrections to your attendance records</p>
+  </div>
+  <button class="btn btn-primary" (click)="openNew()" *ngIf="activeTab === 'my'">
+    <i class="fas fa-plus me-1"></i> New Request
+  </button>
+</div>
+
+<!-- Tabs -->
+<ul *ngIf="canTeamRegularize" class="nav nav-pills mb-3">
+  <li class="nav-item">
+    <button class="nav-link" [class.active]="activeTab === 'my'" (click)="switchTab('my')">
+      <i class="fas fa-user-clock"></i> My Requests
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" [class.active]="activeTab === 'team'" (click)="switchTab('team')">
+      <i class="fas fa-users"></i> Team Requests
+    </button>
+  </li>
+</ul>
+
+<!-- ── MY REQUESTS ─────────────────────────────────────────────────────────── -->
+<ng-container *ngIf="activeTab === 'my'">
+  <!-- Filter -->
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+    <div class="input-group input-group-sm" style="max-width:200px">
+      <span class="input-group-text"><i class="fas fa-filter"></i></span>
+      <select class="form-select" [(ngModel)]="myFilter" (change)="loadMy()">
+        <option value="">All Statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Approved">Approved</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+    </div>
+    <span class="text-muted small ms-auto" *ngIf="!myLoading">{{ myRequests.length }} request{{ myRequests.length !== 1 ? 's' : '' }}</span>
+  </div>
+
+  <div class="card">
+    <!-- Skeleton -->
+    <div *ngIf="myLoading" class="p-3 placeholder-glow">
+      <div class="d-flex gap-3 py-2 border-bottom" *ngFor="let i of [1,2,3]">
+        <span class="placeholder col-4"></span>
+        <span class="placeholder col-4"></span>
+        <span class="placeholder col-4"></span>
+        <span class="placeholder col-2"></span>
+      </div>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="!myLoading && myRequests.length === 0" class="text-center py-5">
+      <i class="fas fa-calendar-check fs-1 text-muted mb-3 d-block"></i>
+      <div class="fw-semibold mb-1">No regularization requests</div>
+      <div class="text-muted small">{{ myFilter ? 'Try a different filter' : 'Click "New Request" to submit one' }}</div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive" *ngIf="!myLoading && myRequests.length > 0">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Date</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Requested Check-In</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Requested Check-Out</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Reason</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Status</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Reviewer Remarks</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Submitted</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap text-end" style="width:100px">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of myRequests">
+            <td><span class="text-muted small">{{ r.attendanceDate | date:'d MMM yyyy' }}</span></td>
+            <td>{{ fmtTime(r.requestedCheckIn) }}</td>
+            <td>{{ fmtTime(r.requestedCheckOut) }}</td>
+            <td><span class="text-truncate d-inline-block" style="max-width:200px" [title]="r.reason">{{ r.reason }}</span></td>
+            <td>
+              <span class="badge rounded-pill" [ngClass]="statusClass(r.status)">
+                <i class="fas" [ngClass]="statusIcon(r.status)"></i>
+                {{ r.status }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="r.reviewerRemarks">{{ r.reviewerRemarks }}</span>
+              <span *ngIf="!r.reviewerRemarks" class="text-muted">—</span>
+            </td>
+            <td><span class="text-muted small">{{ r.creationTime | date:'d MMM' }}</span></td>
+            <td class="text-end">
+              <div class="d-flex align-items-center justify-content-center gap-1">
+                <button *ngIf="canEdit(r)" class="btn btn-sm btn-outline-secondary" (click)="openEdit(r)" title="Edit">
+                  <i class="fas fa-pen"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</ng-container>
+
+<!-- ── TEAM REQUESTS ───────────────────────────────────────────────────────── -->
+<ng-container *ngIf="activeTab === 'team'">
+  <!-- Filter -->
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+    <div class="input-group input-group-sm" style="max-width:200px">
+      <span class="input-group-text"><i class="fas fa-filter"></i></span>
+      <select class="form-select" [(ngModel)]="teamFilter" (change)="loadTeam()">
+        <option value="">All Statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Approved">Approved</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+    </div>
+    <span class="text-muted small ms-auto" *ngIf="!teamLoading">{{ teamRequests.length }} request{{ teamRequests.length !== 1 ? 's' : '' }}</span>
+  </div>
+
+  <div class="card">
+    <!-- Skeleton -->
+    <div *ngIf="teamLoading" class="p-3 placeholder-glow">
+      <div class="d-flex gap-3 py-2 border-bottom" *ngFor="let i of [1,2,3]">
+        <span class="placeholder col-4"></span>
+        <span class="placeholder col-4"></span>
+        <span class="placeholder col-4"></span>
+        <span class="placeholder col-2"></span>
+      </div>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="!teamLoading && teamRequests.length === 0" class="text-center py-5">
+      <i class="fas fa-users fs-1 text-muted mb-3 d-block"></i>
+      <div class="fw-semibold mb-1">No team requests</div>
+      <div class="text-muted small">{{ teamFilter ? 'Try a different filter' : 'No regularization requests from your team' }}</div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive" *ngIf="!teamLoading && teamRequests.length > 0">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Employee</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Date</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Requested Check-In</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Requested Check-Out</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Reason</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Status</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap">Submitted</th>
+            <th class="text-uppercase small text-muted fw-bold text-nowrap text-end" style="width:100px">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of teamRequests">
+            <td>
+              <div class="fw-semibold">{{ r.employeeName }}</div>
+              <div class="text-muted small">{{ r.employeeCode }}</div>
+            </td>
+            <td><span class="text-muted small">{{ r.attendanceDate | date:'d MMM yyyy' }}</span></td>
+            <td>{{ fmtTime(r.requestedCheckIn) }}</td>
+            <td>{{ fmtTime(r.requestedCheckOut) }}</td>
+            <td><span class="text-truncate d-inline-block" style="max-width:200px" [title]="r.reason">{{ r.reason }}</span></td>
+            <td>
+              <span class="badge rounded-pill" [ngClass]="statusClass(r.status)">
+                <i class="fas" [ngClass]="statusIcon(r.status)"></i>
+                {{ r.status }}
+              </span>
+            </td>
+            <td><span class="text-muted small">{{ r.creationTime | date:'d MMM' }}</span></td>
+            <td class="text-end">
+              <div class="d-flex align-items-center justify-content-center gap-1" *ngIf="r.status === 'Pending'">
+                <button class="btn btn-sm btn-outline-success" (click)="openReview(r, 'approve')" title="Approve">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger" (click)="openReview(r, 'reject')" title="Reject">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+              <span *ngIf="r.status !== 'Pending'" class="text-muted small">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</ng-container>
+
+<!-- ── Create / Edit Modal (Bootstrap modal) ──────────────────────────────── -->
+<div class="modal-backdrop fade show" *ngIf="showForm"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showForm" style="z-index:1055">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white" style="width:44px;height:44px">
+            <i class="fas" [ngClass]="editingRequest ? 'fa-pen' : 'fa-calendar-plus'"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">{{ editingRequest ? 'Edit Regularization Request' : 'New Regularization Request' }}</h5>
+            <div class="text-muted small">Request a correction to your attendance record</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="showForm=false"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Attendance Date -->
+        <div class="mb-3">
+          <label class="form-label">Attendance Date <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" [(ngModel)]="form.attendanceDate"
+                 [class.is-invalid]="formErrors['attendanceDate']" [disabled]="!!editingRequest" />
+          <span class="invalid-feedback d-block" *ngIf="formErrors['attendanceDate']">
+            <i class="fas fa-exclamation-circle"></i> {{ formErrors['attendanceDate'] }}
+          </span>
+        </div>
+        <!-- Times -->
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Check-In Time</label>
+            <input type="time" class="form-control" [(ngModel)]="form.requestedCheckIn" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Check-Out Time</label>
+            <input type="time" class="form-control" [(ngModel)]="form.requestedCheckOut"
+                   [class.is-invalid]="formErrors['requestedCheckOut']" />
+            <span class="invalid-feedback d-block" *ngIf="formErrors['requestedCheckOut']">
+              <i class="fas fa-exclamation-circle"></i> {{ formErrors['requestedCheckOut'] }}
+            </span>
+          </div>
+        </div>
+        <!-- Reason -->
+        <div class="mb-0 mt-3">
+          <label class="form-label">Reason <span class="text-danger">*</span></label>
+          <textarea class="form-control" [(ngModel)]="form.reason"
+                    [class.is-invalid]="formErrors['reason']"
+                    placeholder="Explain why the attendance record needs correction..." rows="4"></textarea>
+          <span class="invalid-feedback d-block" *ngIf="formErrors['reason']">
+            <i class="fas fa-exclamation-circle"></i> {{ formErrors['reason'] }}
+          </span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="showForm=false">Cancel</button>
+        <button class="btn btn-primary" (click)="save()" [disabled]="submitting">
+          <span *ngIf="!submitting">
+            <i class="fas fa-paper-plane me-1"></i>
+            {{ editingRequest ? 'Update Request' : 'Submit Request' }}
+          </span>
+          <span *ngIf="submitting"><i class="fas fa-spinner fa-spin me-1"></i>Submitting...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Approve / Reject Modal (Bootstrap modal) ───────────────────────────── -->
+<div class="modal-backdrop fade show" *ngIf="reviewTarget"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="reviewTarget && reviewAction" style="z-index:1055">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center pt-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+             [ngClass]="reviewAction === 'approve' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+             style="width:56px;height:56px">
+          <i class="fas fs-4" [ngClass]="reviewAction === 'approve' ? 'fa-check-circle' : 'fa-times-circle'"></i>
+        </div>
+        <h5 class="modal-title mb-2">{{ reviewAction === 'approve' ? 'Approve' : 'Reject' }} Request?</h5>
+        <p class="text-muted mb-3">
+          <strong>{{ reviewTarget.employeeName }}</strong> — {{ reviewTarget.attendanceDate | date:'d MMM yyyy' }}<br/>
+          <em>{{ reviewTarget.reason }}</em>
+        </p>
+        <div class="mb-2 text-start">
+          <label class="form-label">
+            Remarks <span class="text-danger" *ngIf="reviewAction === 'reject'">*</span>
+          </label>
+          <textarea class="form-control" [(ngModel)]="reviewRemarks"
+                    [placeholder]="reviewAction === 'approve' ? 'Optional remarks...' : 'Reason for rejection...'"
+                    rows="3"></textarea>
+          <span class="invalid-feedback d-block" *ngIf="reviewError"><i class="fas fa-exclamation-circle"></i> {{ reviewError }}</span>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pb-4">
+        <button class="btn btn-outline-secondary" (click)="reviewTarget=null; reviewAction=null">Cancel</button>
+        <button [ngClass]="reviewAction === 'approve' ? 'btn btn-success' : 'btn btn-danger'"
+                (click)="doReview()" [disabled]="reviewing">
+          <i class="fas me-1" [ngClass]="reviewing ? 'fa-spinner fa-spin' : (reviewAction === 'approve' ? 'fa-check' : 'fa-times')"></i>
+          {{ reviewing ? 'Processing...' : (reviewAction === 'approve' ? 'Approve' : 'Reject') }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

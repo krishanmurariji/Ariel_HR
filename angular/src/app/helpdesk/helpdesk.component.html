@@ -1,0 +1,303 @@
+<!-- Toast Stack -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9999">
+  <div *ngFor="let t of toasts" class="toast show align-items-center border-0 mb-2"
+       [ngClass]="t.type==='success' ? 'text-bg-success' : t.type==='warning' ? 'text-bg-warning' : 'text-bg-danger'"
+       (click)="dismissToast(t.id)">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="fas" [ngClass]="t.type==='success' ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
+        <span>{{ t.message }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" (click)="dismissToast(t.id); $event.stopPropagation()"></button>
+    </div>
+  </div>
+</div>
+<!-- Page Header -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">Helpdesk</h4>
+    <p class="text-muted small mb-0">Raise and track your support tickets</p>
+  </div>
+  <button *ngIf="canCreate" class="btn btn-primary" (click)="openForm()">
+    <i class="fas fa-plus"></i> New Ticket
+  </button>
+</div>
+
+<!-- Status Summary Tiles -->
+<div class="d-flex gap-2 flex-wrap mb-3">
+  <div *ngFor="let s of statusCounts" class="card">
+    <div class="card-body py-2 px-3">
+      <span class="badge rounded-pill {{ s.cls }}">{{ s.label }}</span>
+      <div class="fs-4 fw-bold mb-0">{{ s.count }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+  <div class="input-group input-group-sm" style="max-width:220px">
+    <span class="input-group-text"><i class="fas fa-search"></i></span>
+    <input class="form-control" type="text" placeholder="Search tickets..."
+           [(ngModel)]="searchText" (input)="loadTickets()" />
+  </div>
+  <div class="input-group input-group-sm" style="max-width:200px">
+    <span class="input-group-text"><i class="fas fa-filter"></i></span>
+    <select class="form-select" [(ngModel)]="filterStatus" (change)="loadTickets()">
+      <option value="">All Status</option>
+      <option value="Open">Open</option>
+      <option value="InProgress">In Progress</option>
+      <option value="Resolved">Resolved</option>
+      <option value="Closed">Closed</option>
+    </select>
+  </div>
+  <div class="input-group input-group-sm" style="max-width:220px">
+    <span class="input-group-text"><i class="fas fa-building"></i></span>
+    <select class="form-select" [(ngModel)]="filterDeptId" (change)="loadTickets()">
+      <option value="">All Departments</option>
+      <option *ngFor="let o of organizations" [value]="o.id">{{ o.displayName }}</option>
+    </select>
+  </div>
+  <span class="text-muted small ms-auto" *ngIf="!loading">{{ totalCount }} ticket{{ totalCount !== 1 ? 's' : '' }}</span>
+</div>
+
+<!-- Table Card -->
+<div class="card">
+  <!-- Loading Skeleton -->
+  <div *ngIf="loading" class="placeholder-glow p-3">
+    <div class="d-flex gap-3 mb-3" *ngFor="let i of [1,2,3,4,5]">
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-4"></span>
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-1"></span>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && tickets.length === 0" class="text-center py-5">
+    <i class="fas fa-ticket-alt fs-1 text-muted mb-3 d-block"></i>
+    <div class="fw-semibold text-muted mb-1">No tickets found</div>
+    <div class="text-muted small mb-3">Click "New Ticket" to raise a support request.</div>
+    <button *ngIf="canCreate" class="btn btn-primary" (click)="openForm()">
+      <i class="fas fa-plus"></i> New Ticket
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-responsive" *ngIf="!loading && tickets.length > 0">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th style="width:130px" class="text-uppercase small text-muted fw-bold text-nowrap">Ticket #</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Subject</th>
+          <th style="width:160px" class="text-uppercase small text-muted fw-bold text-nowrap">Department</th>
+          <th style="width:150px" class="text-uppercase small text-muted fw-bold text-nowrap">Assigned To</th>
+          <th style="width:100px" class="text-uppercase small text-muted fw-bold text-nowrap">Status</th>
+          <th style="width:110px" class="text-uppercase small text-muted fw-bold text-nowrap">Created</th>
+          <th style="width:110px" class="text-uppercase small text-muted fw-bold text-nowrap text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of paged"
+            [class.opacity-75]="t.status==='Resolved'"
+            [class.opacity-50]="t.status==='Closed'">
+
+          <!-- Ticket # -->
+          <td><span class="badge bg-primary-subtle text-primary font-monospace">{{ t.ticketNumber }}</span></td>
+
+          <!-- Subject -->
+          <td>
+            <div class="fw-semibold">{{ t.subject }}</div>
+            <div class="text-muted small text-truncate d-block" style="max-width:340px" *ngIf="t.description">{{ t.description }}</div>
+            <div class="badge bg-success-subtle text-success" *ngIf="t.status==='Resolved' && t.resolution">
+              <i class="fas fa-check-circle"></i> {{ t.resolution }}
+            </div>
+          </td>
+
+          <!-- Department -->
+          <td>
+            <span class="badge rounded-pill bg-primary-subtle text-primary" *ngIf="t.departmentName">{{ t.departmentName }}</span>
+            <span *ngIf="!t.departmentName" class="text-muted small">—</span>
+          </td>
+
+          <!-- Assigned To -->
+          <td><span>{{ t.assignedToName || '—' }}</span></td>
+
+          <!-- Status -->
+          <td>
+            <span class="badge rounded-pill {{ statusClass(t.status || 'Open') }}">
+              {{ t.status === 'InProgress' ? 'In Progress' : t.status }}
+            </span>
+          </td>
+
+          <!-- Created -->
+          <td><span class="text-muted small">{{ t.creationTime | date:'d MMM yy' }}</span></td>
+
+          <!-- Actions -->
+          <td class="text-end">
+            <div class="d-flex align-items-center justify-content-end gap-1">
+              <button *ngIf="canEdit" class="btn btn-sm btn-outline-secondary"
+                      [title]="canModify(t) ? 'Edit' : 'Cannot edit — ticket is ' + t.status"
+                      [disabled]="!canModify(t)"
+                      (click)="openEditModal(t)">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button *ngIf="canDelete" class="btn btn-sm btn-outline-secondary btn-outline-danger"
+                      [title]="canModify(t) ? 'Delete' : 'Cannot delete — ticket is ' + t.status"
+                      [disabled]="!canModify(t)"
+                      (click)="askDelete(t)">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination-bar
+    *ngIf="!loading && tickets.length > 0"
+    [page]="page"
+    [pageSize]="pageSize"
+    [totalItems]="tickets.length"
+    (pageChange)="page = $event">
+  </app-pagination-bar>
+</div>
+<!-- ── Confirm Delete Modal ─────────────────────────────────────────────────── -->
+<div class="modal-backdrop fade show" *ngIf="confirmDelete"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="confirmDelete" (click)="confirmDelete=null">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-body text-center pt-4">
+        <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3"
+             style="width:56px;height:56px;font-size:22px;">
+          <i class="fas fa-trash-alt"></i>
+        </div>
+        <h5 class="fw-bold mb-2">Delete Ticket?</h5>
+        <p class="text-muted">
+          <strong>{{ confirmDelete.ticketNumber }}</strong> — {{ confirmDelete.subject }}
+          will be permanently removed. This cannot be undone.
+        </p>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pb-4">
+        <button class="btn btn-outline-secondary" (click)="confirmDelete=null">Cancel</button>
+        <button class="btn btn-danger" (click)="doDelete()"><i class="fas fa-trash-alt me-1"></i>Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── New Ticket Modal ────────────────────────────────────────────────────── -->
+<div class="modal-backdrop fade show" *ngIf="showForm"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showForm" (click)="closeForm()">
+  <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+            <i class="fas fa-ticket-alt"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">New Support Ticket</h5>
+            <div class="text-muted small">Describe your issue and assign it to the right person</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="closeForm()"></button>
+      </div>
+
+      <div class="modal-body d-flex flex-column gap-3">
+        <div>
+          <label class="form-label">Subject <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="form.subject" placeholder="Brief summary of the issue" />
+        </div>
+        <div>
+          <label class="form-label">Description <span class="text-danger">*</span></label>
+          <textarea class="form-control" [(ngModel)]="form.description" rows="4"
+                    placeholder="Provide details about the issue..."></textarea>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Department</label>
+            <select class="form-select" [(ngModel)]="form.departmentId">
+              <option value="">Select department</option>
+              <option *ngFor="let o of organizations" [value]="o.id">{{ o.displayName }}</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Assign To</label>
+            <select class="form-select" [(ngModel)]="form.assignedToId">
+              <option value="">Unassigned</option>
+              <option *ngFor="let e of employees" [value]="e.id">{{ e.fullName }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="closeForm()">Cancel</button>
+        <button class="btn btn-primary" (click)="saveNew()" [disabled]="!form.subject || !form.description">
+          <i class="fas fa-paper-plane me-1"></i> Submit Ticket
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Edit Ticket Modal ───────────────────────────────────────────────────── -->
+<div class="modal-backdrop fade show" *ngIf="showEditModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showEditModal" (click)="closeEditModal()">
+  <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+            <i class="fas fa-pen"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">Edit Ticket</h5>
+            <div class="text-muted small">{{ editForm.ticketNumber }} — update the details below</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="closeEditModal()"></button>
+      </div>
+
+      <div class="modal-body d-flex flex-column gap-3">
+        <div>
+          <label class="form-label">Subject <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="editForm.subject" placeholder="Brief summary of the issue" />
+        </div>
+        <div>
+          <label class="form-label">Description <span class="text-danger">*</span></label>
+          <textarea class="form-control" [(ngModel)]="editForm.description" rows="4"
+                    placeholder="Provide details about the issue..."></textarea>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Department</label>
+            <select class="form-select" [(ngModel)]="editForm.departmentId">
+              <option value="">Select department</option>
+              <option *ngFor="let o of organizations" [value]="o.id">{{ o.displayName }}</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Assign To</label>
+            <select class="form-select" [(ngModel)]="editForm.assignedToId">
+              <option value="">Unassigned</option>
+              <option *ngFor="let e of employees" [value]="e.id">{{ e.fullName }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="closeEditModal()" [disabled]="editSaving">Cancel</button>
+        <button class="btn btn-primary" (click)="saveEdit()"
+                [disabled]="editSaving || !editForm.subject || !editForm.description">
+          <i class="fas fa-spinner fa-spin me-1" *ngIf="editSaving"></i>
+          <i class="fas fa-save me-1" *ngIf="!editSaving"></i>
+          {{ editSaving ? 'Saving…' : 'Save Changes' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

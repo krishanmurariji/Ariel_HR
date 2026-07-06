@@ -1,0 +1,29 @@
+# Visual Studio
+.vs/
+
+# Build output
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# Ignore application logs
+Logs/
+logs/
+src/Ariel.HR.HttpApi.Host/Logs/
+
+# Secrets (license codes, SMTP passwords, etc.) - never commit
+appsettings.secrets.json

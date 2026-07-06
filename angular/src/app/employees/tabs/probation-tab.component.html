@@ -1,0 +1,54 @@
+<div class="row g-3">
+
+  <div class="col-12 col-sm-6 col-md-3">
+    <label class="form-label fw-semibold">Probation Duration</label>
+    <input type="number" class="form-control" [(ngModel)]="form.probationDuration" name="probationDuration"
+           min="0" placeholder="e.g. 3"
+           [class.is-invalid]="!!fieldErrors['probationDuration']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['probationDuration']">{{ fieldErrors['probationDuration'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-3">
+    <label class="form-label fw-semibold">Unit</label>
+    <select class="form-select" [(ngModel)]="form.probationUnit" name="probationUnit">
+      <option value="months">Months</option>
+      <option value="days">Days</option>
+    </select>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-3">
+    <label class="form-label fw-semibold">Notice Period (Days)</label>
+    <input type="number" class="form-control" [(ngModel)]="form.noticePeriodDays" name="noticePeriodDays"
+           min="0" placeholder="e.g. 30"
+           [class.is-invalid]="!!fieldErrors['noticePeriodDays']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['noticePeriodDays']">{{ fieldErrors['noticePeriodDays'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-3">
+    <label class="form-label fw-semibold">Notice Buyout</label>
+    <select class="form-select" [(ngModel)]="form.noticeBuyout" name="noticeBuyout">
+      <option value="managerDiscretion">Manager Discretion</option>
+      <option value="FullPayable">Full Payable</option>
+      <option value="NotAllowed">Not Allowed</option>
+    </select>
+  </div>
+
+  <div class="col-12 col-sm-6">
+    <label class="form-label fw-semibold">Notice Preference</label>
+    <input type="text" class="form-control" [(ngModel)]="form.noticePreference" name="noticePreference"
+           placeholder="e.g. 30 days written notice">
+  </div>
+
+  <div class="col-12">
+    <label class="form-label fw-semibold">Probation Notes</label>
+    <textarea class="form-control" [(ngModel)]="form.probationNotes" name="probationNotes"
+              rows="2" placeholder="Any notes about probation..."></textarea>
+  </div>
+
+  <div class="col-12">
+    <label class="form-label fw-semibold">Notice Period Notes</label>
+    <textarea class="form-control" [(ngModel)]="form.noticePeriodNotes" name="noticePeriodNotes"
+              rows="2" placeholder="Any notes about the notice period..."></textarea>
+  </div>
+
+</div>

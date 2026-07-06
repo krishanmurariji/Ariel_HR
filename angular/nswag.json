@@ -1,0 +1,32 @@
+{
+  "runtime": "Net100",
+  "defaultVariables": null,
+  "documentGenerator": {
+    "fromDocument": {
+      "url": "https://localhost:44338/swagger/v1/swagger.json",
+      "output": null
+    }
+  },
+  "codeGenerators": {
+    "openApiToTypeScriptClient": {
+      "generateClientClasses": false,
+      "generateClientInterfaces": false,
+      "generateDtoTypes": true,
+      "generateOptionalParameters": true,
+      "generateDefaultValues": true,
+      "generateResponseClasses": false,
+      "typeStyle": "Interface",
+      "enumStyle": "StringLiteral",
+      "dateTimeType": "String",
+      "nullValue": "Undefined",
+      "importRequiredTypes": false,
+      "useTransformResultType": false,
+      "inlineNamedDictionaries": false,
+      "inlineNamedAny": false,
+      "templateDirectory": null,
+      "typeNamePrefix": "",
+      "typeNameSuffix": "",
+      "output": "src/app/shared/api/hr-api.models.ts"
+    }
+  }
+}

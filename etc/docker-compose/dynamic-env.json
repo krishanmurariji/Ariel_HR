@@ -1,0 +1,25 @@
+{
+  "production": true,
+  "application": {
+    "baseUrl":"http://localhost:4200",
+    "name": "HR",
+    "logoUrl": ""
+  },
+  "oAuthConfig": {
+    "issuer": "https://localhost:44338/",
+    "redirectUri": "http://localhost:4200",
+    "clientId": "HR_App",
+    "responseType": "code",
+    "scope": "offline_access openid profile email phone HR"
+  },
+  "apis": {
+    "default": {
+      "url": "https://localhost:44338",
+      "rootNamespace": "HR"
+    },
+    "AbpAccountPublic": {
+      "url": "https://localhost:44338",
+      "rootNamespace": "AbpAccountPublic"
+    }
+  }
+}

@@ -1,0 +1,88 @@
+<div class="row g-3">
+
+  <div class="col-12">
+    <p class="fw-semibold text-muted small mb-0">
+      <i class="fas fa-file-alt me-1"></i>Statutory Information
+    </p>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">UAN Number</label>
+    <input type="text" class="form-control" [(ngModel)]="form.uanNumber" name="uanNumber"
+           maxlength="12" placeholder="e.g. 101234567890"
+           [class.is-invalid]="!!fieldErrors['uanNumber']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['uanNumber']">{{ fieldErrors['uanNumber'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">PF Number</label>
+    <input type="text" class="form-control" [(ngModel)]="form.pfNumber" name="pfNumber"
+           maxlength="30" placeholder="e.g. MH/BAN/0012345/000/0001234"
+           [class.is-invalid]="!!fieldErrors['pfNumber']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['pfNumber']">{{ fieldErrors['pfNumber'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">ESIC Number</label>
+    <input type="text" class="form-control" [(ngModel)]="form.esicNumber" name="esicNumber"
+           maxlength="20" placeholder="e.g. 1234567890"
+           [class.is-invalid]="!!fieldErrors['esicNumber']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['esicNumber']">{{ fieldErrors['esicNumber'] }}</div>
+  </div>
+
+  <div class="col-12"><hr class="my-1"></div>
+
+  <div class="col-12">
+    <p class="fw-semibold text-muted small mb-0">
+      <i class="fas fa-university me-1"></i>Bank Details
+    </p>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Bank Name</label>
+    <input type="text" class="form-control" [(ngModel)]="form.bankName" name="bankName"
+           maxlength="100" placeholder="e.g. State Bank of India">
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Account Number</label>
+    <input type="text" class="form-control" [(ngModel)]="form.bankAccountNumber" name="bankAccountNumber"
+           maxlength="20" placeholder="e.g. 123456789012"
+           [class.is-invalid]="!!fieldErrors['bankAccountNumber']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['bankAccountNumber']">{{ fieldErrors['bankAccountNumber'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">IFSC Code</label>
+    <input type="text" class="form-control text-uppercase" [(ngModel)]="form.ifscCode" name="ifscCode"
+           maxlength="11" placeholder="e.g. SBIN0001234"
+           (blur)="toUpperCase('ifscCode')"
+           [class.is-invalid]="!!fieldErrors['ifscCode']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['ifscCode']">{{ fieldErrors['ifscCode'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Account Holder Name</label>
+    <input type="text" class="form-control" [(ngModel)]="form.bankAccountHolder" name="bankAccountHolder"
+           maxlength="100" placeholder="As per bank records, e.g. Rahul Kumar Sharma"
+           [class.is-invalid]="!!fieldErrors['bankAccountHolder']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['bankAccountHolder']">{{ fieldErrors['bankAccountHolder'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Bank Branch</label>
+    <input type="text" class="form-control" [(ngModel)]="form.bankBranch" name="bankBranch"
+           maxlength="100" placeholder="e.g. Andheri West">
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Account Type</label>
+    <select class="form-select" [(ngModel)]="form.bankAccountType" name="bankAccountType">
+      <option value="">-- Select --</option>
+      <option value="Savings">Savings</option>
+      <option value="Current">Current</option>
+      <option value="Salary">Salary</option>
+    </select>
+  </div>
+
+</div>

@@ -1,0 +1,92 @@
+<div class="row g-3">
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">First Name <span class="text-danger">*</span></label>
+    <input type="text" class="form-control" [(ngModel)]="form.firstName" name="firstName" placeholder="e.g. Rahul" maxlength="50"
+           [class.is-invalid]="(submitted || fieldErrors['firstName']) && (!form.firstName?.trim() || !!fieldErrors['firstName'])">
+    <div class="invalid-feedback" *ngIf="fieldErrors['firstName']">{{ fieldErrors['firstName'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Middle Name</label>
+    <input type="text" class="form-control" [(ngModel)]="form.middleName" name="middleName" placeholder="e.g. Kumar" maxlength="50"
+           [class.is-invalid]="!!fieldErrors['middleName']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['middleName']">{{ fieldErrors['middleName'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Last Name <span class="text-danger">*</span></label>
+    <input type="text" class="form-control" [(ngModel)]="form.lastName" name="lastName" placeholder="e.g. Sharma" maxlength="50"
+           [class.is-invalid]="(submitted || fieldErrors['lastName']) && (!form.lastName?.trim() || !!fieldErrors['lastName'])">
+    <div class="invalid-feedback" *ngIf="fieldErrors['lastName']">{{ fieldErrors['lastName'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Email <span class="text-danger">*</span></label>
+    <input type="email" class="form-control" [(ngModel)]="form.email" name="email" placeholder="e.g. rahul.sharma@company.com"
+           [class.is-invalid]="(submitted && !form.email?.trim()) || !!fieldErrors['email']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['email']">{{ fieldErrors['email'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Mobile Number <span class="text-danger">*</span></label>
+    <input type="tel" class="form-control" [(ngModel)]="form.phone" name="phone" maxlength="10" placeholder="e.g. 9876543210"
+           [class.is-invalid]="(submitted && !form.phone?.trim()) || !!fieldErrors['phone']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['phone']">{{ fieldErrors['phone'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Alternate Phone</label>
+    <input type="tel" class="form-control" [(ngModel)]="form.alternatePhone" name="alternatePhone" maxlength="10" placeholder="e.g. 9123456780"
+           [class.is-invalid]="!!fieldErrors['alternatePhone']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['alternatePhone']">{{ fieldErrors['alternatePhone'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Date of Birth <span class="text-danger">*</span></label>
+    <input type="date" class="form-control" [(ngModel)]="form.dateOfBirth" name="dateOfBirth"
+           [max]="maxDobDate" [min]="minDobDate"
+           [class.is-invalid]="!!fieldErrors['dateOfBirth']">
+    <div class="form-text" *ngIf="form.dateOfBirth">Age: {{ calculateAge(form.dateOfBirth) }} years</div>
+    <div class="invalid-feedback" *ngIf="fieldErrors['dateOfBirth']">{{ fieldErrors['dateOfBirth'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Gender <span class="text-danger">*</span></label>
+    <select class="form-select" [(ngModel)]="form.gender" name="gender"
+            [class.is-invalid]="!!fieldErrors['gender']">
+      <option value="">-- Select Gender --</option>
+      <option value="Male">Male</option>
+      <option value="Female">Female</option>
+      <option value="Other">Other</option>
+      <option value="PreferNotToSay">Prefer Not to Say</option>
+    </select>
+    <div class="invalid-feedback" *ngIf="fieldErrors['gender']">{{ fieldErrors['gender'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Marital Status</label>
+    <select class="form-select" [(ngModel)]="form.maritalStatus" name="maritalStatus">
+      <option value="Single">Single</option>
+      <option value="Married">Married</option>
+      <option value="Divorced">Divorced</option>
+      <option value="Widowed">Widowed</option>
+    </select>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Blood Group</label>
+    <select class="form-select" [(ngModel)]="form.bloodGroup" name="bloodGroup">
+      <option value="">-- Select --</option>
+      <option value="A+">A+</option>
+      <option value="A-">A-</option>
+      <option value="B+">B+</option>
+      <option value="B-">B-</option>
+      <option value="AB+">AB+</option>
+      <option value="AB-">AB-</option>
+      <option value="O+">O+</option>
+      <option value="O-">O-</option>
+    </select>
+  </div>
+
+</div>

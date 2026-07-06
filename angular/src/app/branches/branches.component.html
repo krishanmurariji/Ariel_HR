@@ -1,0 +1,264 @@
+`
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">Branches</h4>
+    <p class="text-muted small mb-0">Manage all company locations and offices</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" *ngIf="canCreate" (click)="openCreate()">
+      <i class="fas fa-plus me-1"></i>New Branch
+    </button>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+  <div class="input-group input-group-sm" style="max-width:220px">
+    <span class="input-group-text"><i class="fas fa-search"></i></span>
+    <input class="form-control" type="text" [(ngModel)]="globalSearch" (ngModelChange)="onSearchChange()" placeholder="Search branches..." />
+  </div>
+  <div class="input-group input-group-sm" style="max-width:200px">
+    <span class="input-group-text"><i class="fas fa-filter"></i></span>
+    <select class="form-select" [(ngModel)]="filters.status" (change)="applyFilters()">
+      <option value="">All</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+  </div>
+  <span class="text-muted small ms-auto" *ngIf="!loading">
+    {{ filtered.length }} branch{{ filtered.length !== 1 ? 'es' : '' }}
+  </span>
+</div>
+
+<!-- Table Card -->
+<div class="card">
+  <div *ngIf="loading" class="placeholder-glow p-3">
+    <p *ngFor="let i of [1,2,3,4,5]" class="mb-3">
+      <span class="placeholder col-3 me-2"></span>
+      <span class="placeholder col-2 me-2"></span>
+      <span class="placeholder col-2 me-2"></span>
+      <span class="placeholder col-1"></span>
+    </p>
+  </div>
+
+  <div *ngIf="!loading && filtered.length === 0" class="text-center py-5">
+    <i class="fas fa-code-branch fs-1 text-muted mb-3 d-block"></i>
+    <div class="fw-semibold text-muted mb-1">No branches found</div>
+    <div class="text-muted small" *ngIf="globalSearch || hasActiveFilters">Try adjusting your search or filters</div>
+    <div class="text-muted small" *ngIf="!globalSearch && !hasActiveFilters">Add your first branch to get started</div>
+    <button class="btn btn-primary mt-4" *ngIf="canCreate && !globalSearch && !hasActiveFilters" (click)="openCreate()">
+      <i class="fas fa-plus me-1"></i>New Branch
+    </button>
+  </div>
+
+  <div class="table-responsive" *ngIf="!loading && filtered.length > 0">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th class="text-uppercase small text-muted fw-bold text-nowrap">Branch</th>
+        <th class="text-uppercase small text-muted fw-bold text-nowrap">Location</th>
+        <th class="text-uppercase small text-muted fw-bold text-nowrap">Contact</th>
+        <th class="text-uppercase small text-muted fw-bold text-nowrap">Status</th>
+        <th class="text-uppercase small text-muted fw-bold text-nowrap text-end"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let b of paged; trackBy: trackById" [style.opacity]="b.isActive ? '1' : '0.55'">
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 bg-primary text-white" style="width:36px;height:36px;font-size:13px">{{ b.name?.charAt(0)?.toUpperCase() }}</div>
+            <div>
+              <div class="fw-semibold" style="font-size:13px">{{ b.name }}</div>
+              <div class="text-muted small">{{ b.code }}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div>{{ locationLine(b) }}</div>
+          <div class="text-muted small" *ngIf="b.pinCode">{{ b.pinCode }}</div>
+        </td>
+        <td>
+          <div class="small" *ngIf="b.phone">
+            <i class="fas fa-phone text-muted me-1"></i>{{ b.phone }}
+          </div>
+          <div class="small" *ngIf="b.email">
+            <i class="fas fa-envelope text-muted me-1"></i>{{ b.email }}
+          </div>
+          <span *ngIf="!b.phone && !b.email" class="text-muted">—</span>
+        </td>
+        <td>
+          <span class="badge rounded-pill"
+                [ngClass]="b.isActive
+                  ? 'bg-success bg-opacity-10 text-success'
+                  : 'bg-danger bg-opacity-10 text-danger'">
+            {{ b.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </td>
+        <td class="text-end">
+          <div class="d-flex align-items-center justify-content-end gap-1">
+            <button *ngIf="canEdit && b.isActive" class="btn btn-sm btn-outline-secondary" title="Edit" (click)="openEdit(b)">
+              <i class="fas fa-pencil-alt"></i>
+            </button>
+            <button *ngIf="canDelete && b.isActive" class="btn btn-sm btn-outline-danger" title="Deactivate" (click)="deactivate(b)">
+              <i class="fas fa-trash"></i>
+            </button>
+            <button *ngIf="canDelete && !b.isActive" class="btn btn-sm btn-outline-success" title="Activate" (click)="activate(b)">
+              <i class="fas fa-check"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <app-pagination-bar
+    *ngIf="!loading && filtered.length > 0"
+    [page]="page"
+    [pageSize]="pageSize"
+    [totalItems]="filtered.length"
+    (pageChange)="page = $event">
+  </app-pagination-bar>
+</div>
+<!-- Toasts -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9999">
+  <div *ngFor="let t of toasts" class="toast show align-items-center border-0 mb-2"
+       [ngClass]="t.type==='success' ? 'text-bg-success' : t.type==='warning' ? 'text-bg-warning' : 'text-bg-danger'"
+       (click)="dismissToast(t.id)">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="fas" [ngClass]="t.type==='success' ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
+        <span>{{ t.message }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" (click)="dismissToast(t.id); $event.stopPropagation()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Header / Filter Bar / Table Card: unchanged -->
+
+<!-- Create / Edit Modal -->
+<div class="modal-backdrop fade show" *ngIf="showModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+            <i class="fas fa-code-branch"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">{{ editingId ? 'Edit Branch' : 'New Branch' }}</h5>
+            <div class="text-muted small">{{ editingId ? 'Update branch details' : 'Add a new company location' }}</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+      <div class="modal-body">
+       <form #branchForm="ngForm" novalidate>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-8">
+      <label class="form-label fw-semibold">Branch Name <span class="text-danger">*</span></label>
+      <!-- pattern=".*\S+.*" prevents empty spaces only -->
+      <input type="text" class="form-control" name="name" [(ngModel)]="form.name"
+             #nameField="ngModel" required minlength="2" maxlength="100" pattern=".*\S+.*"
+             placeholder="Enter branch name (e.g., Mumbai Head Office)">
+      <div class="invalid-feedback d-block"
+           *ngIf="nameField.invalid && (nameField.dirty || nameField.touched || submitted)">
+        <span *ngIf="nameField.errors?.['required']">Branch name is required.</span>
+        <span *ngIf="nameField.errors?.['minlength']">At least 2 characters are required.</span>
+        <span *ngIf="nameField.errors?.['pattern']">Branch name cannot contain only spaces.</span>
+      </div>
+    </div>
+    
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Code <span class="text-danger">*</span></label>
+      <!-- Enforces alphanumeric characters and dashes/underscores, no spaces allowed -->
+      <input type="text" class="form-control" name="code" [(ngModel)]="form.code"
+             #codeField="ngModel" required minlength="2" maxlength="20" pattern="^[a-zA-Z0-9\-_]+$"
+             placeholder="e.g., MUM-HQ">
+      <div class="invalid-feedback d-block"
+           *ngIf="codeField.invalid && (codeField.dirty || codeField.touched || submitted)">
+        <span *ngIf="codeField.errors?.['required']">Branch code is required.</span>
+        <span *ngIf="codeField.errors?.['minlength']">At least 2 characters are required.</span>
+        <span *ngIf="codeField.errors?.['pattern']">Only alphanumeric characters, dashes, or underscores are allowed (no spaces).</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label fw-semibold">Address</label>
+    <textarea class="form-control" name="address" [(ngModel)]="form.address"
+              rows="2" maxlength="300" placeholder="Enter full street address"></textarea>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">City</label>
+      <input type="text" class="form-control" name="city" [(ngModel)]="form.city"
+             maxlength="100" pattern=".*\S+.*" placeholder="Enter city name">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">State/Province</label>
+      <input type="text" class="form-control" name="state" [(ngModel)]="form.state"
+             maxlength="100" pattern=".*\S+.*" placeholder="Enter state or province">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Pin/Postal Code</label>
+      <!-- Supports global zip/postal codes (alphanumeric, spaces, dashes) -->
+      <input type="text" class="form-control" name="pinCode" [(ngModel)]="form.pinCode"
+             #pinField="ngModel" pattern="^[a-zA-Z0-9][a-zA-Z0-9\s\-]{2,9}$" maxlength="10"
+             placeholder="e.g., 400001 or SW1A 1AA">
+      <div class="invalid-feedback d-block"
+           *ngIf="pinField.invalid && (pinField.dirty || pinField.touched || submitted)">
+        Enter a valid postal code (3–10 characters).
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label fw-semibold">Country</label>
+    <input type="text" class="form-control" name="country" [(ngModel)]="form.country"
+           maxlength="100" pattern=".*\S+.*" placeholder="Enter country name">
+  </div>
+
+  <hr class="my-3">
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Phone Number</label>
+      <!-- Enforces international phone number standards (E.164 inspired format) -->
+      <input type="tel" class="form-control" name="phone" [(ngModel)]="form.phone"
+             #phoneField="ngModel" pattern="^\+?[1-9][0-9\s\-()]{6,19}$" maxlength="20"
+             placeholder="e.g., +91 22 1234 5678">
+      <div class="invalid-feedback d-block"
+           *ngIf="phoneField.invalid && (phoneField.dirty || phoneField.touched || submitted)">
+        Enter a valid phone number (minimum 7 digits, optional '+' prefix).
+      </div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Email Address</label>
+      <!-- Strict email validation pattern -->
+      <input type="email" class="form-control" name="email" [(ngModel)]="form.email"
+             #emailField="ngModel" pattern="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$" maxlength="150"
+             placeholder="e.g., contact@company.com">
+      <div class="invalid-feedback d-block"
+           *ngIf="emailField.invalid && (emailField.dirty || emailField.touched || submitted)">
+        Enter a valid email address.
+      </div>
+    </div>
+  </div>
+
+</form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="save(branchForm)">
+          <i class="fas fa-save me-1"></i>{{ editingId ? 'Save Changes' : 'Create Branch' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

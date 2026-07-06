@@ -1,0 +1,72 @@
+<div>
+  <div *ngFor="let doc of form.documents; let i = index" class="card border mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+      <span class="fw-semibold small">Document {{ i + 1 }}{{ doc.documentType ? ' - ' + doc.documentType : '' }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeDocument(i)"
+              [disabled]="form.documents.length === 1 && !doc.documentType">
+        <i class="fas fa-trash"></i>
+      </button>
+    </div>
+    <div class="card-body">
+      <div class="row m-2">
+
+        <div class="col-12 col-sm-6 col-md-3">
+          <label class="form-label fw-semibold">Document Type</label>
+          <select class="form-select" [(ngModel)]="doc.documentType" [name]="'docType_' + i">
+            <option value="">-- Select Type --</option>
+            <option *ngFor="let t of documentTypes" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+          <label class="form-label fw-semibold">Document Number</label>
+          <input type="text" class="form-control" [(ngModel)]="doc.documentNumber" [name]="'docNum_' + i"
+                 [class.is-invalid]="submitted && !!rowError(doc, 'documentNumber')"
+                 placeholder="e.g. ABCDE1234F (PAN) or document ID">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(doc, 'documentNumber')">{{ rowError(doc, 'documentNumber') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+          <label class="form-label fw-semibold">Reference / URL</label>
+          <input type="text" class="form-control" [(ngModel)]="doc.documentReference" [name]="'docRef_' + i"
+                 [class.is-invalid]="submitted && !!rowError(doc, 'documentReference')"
+                 placeholder="e.g. Google Drive link or file path">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(doc, 'documentReference')">{{ rowError(doc, 'documentReference') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+          <label class="form-label fw-semibold">Notes</label>
+          <input type="text" class="form-control" [(ngModel)]="doc.notes" [name]="'docNotes_' + i"
+                 placeholder="Optional notes about this document">
+        </div>
+
+      </div>
+      <div class="row m-2 mt-0">
+        <div class="col-12 col-md-5">
+          <label class="form-label fw-semibold">Upload File <span class="text-muted fw-normal small">(Image or PDF, max 10 MB)</span></label>
+          <input type="file" class="form-control form-control-sm" [name]="'docFile_' + i"
+                 accept="image/jpeg,image/png,image/jpg,application/pdf"
+                 [class.is-invalid]="!!doc.fileError"
+                 (change)="onFileSelected(doc, $event)">
+          <div class="invalid-feedback" *ngIf="doc.fileError">{{ doc.fileError }}</div>
+        </div>
+        <div class="col-12 col-md-5 d-flex align-items-center" *ngIf="doc.hasFile && !doc.fileError">
+          <span class="form-text mb-0">
+            <i class="fas fa-paperclip me-1"></i>{{ doc.pickedFileName || doc.documentNumber || 'File attached' }}
+            <button type="button" class="btn btn-link btn-sm p-0 ms-2" (click)="viewFile.emit(doc)">
+              <i class="fas fa-eye me-1"></i>View / Download
+            </button>
+            <button type="button" class="btn btn-link btn-sm p-0 ms-2 text-danger" (click)="removeFile(doc)">
+              <i class="fas fa-times me-1"></i>Remove
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="btn btn-outline-primary btn-sm" (click)="addDocument()">
+    <i class="fas fa-plus me-1"></i>Add Document
+  </button>
+
+</div>

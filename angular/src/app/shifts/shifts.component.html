@@ -1,0 +1,295 @@
+
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0">Shifts</h4>
+    <p class="text-muted small mb-0">Define and manage work shifts and timings</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" *ngIf="canCreate" (click)="openCreate()">
+      <i class="fas fa-plus me-1"></i>New Shift
+    </button>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+  <div class="input-group input-group-sm" style="max-width:220px">
+    <span class="input-group-text"><i class="fas fa-search"></i></span>
+    <input class="form-control" type="text" [(ngModel)]="globalSearch" (ngModelChange)="onSearchChange()" placeholder="Search shifts..." />
+  </div>
+  <div class="input-group input-group-sm" style="max-width:200px">
+    <span class="input-group-text"><i class="fas fa-filter"></i></span>
+    <select class="form-select" [(ngModel)]="filters.status" (change)="applyFilters()">
+      <option value="">All Status</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+  </div>
+  <div class="input-group input-group-sm" style="max-width:200px">
+    <span class="input-group-text"><i class="fas fa-filter"></i></span>
+    <select class="form-select" [(ngModel)]="filters.type" (change)="applyFilters()">
+      <option value="">All Types</option>
+      <option value="flexible">Flexible</option>
+      <option value="fixed">Fixed</option>
+    </select>
+  </div>
+  <span class="text-muted small ms-auto" *ngIf="!loading">
+    {{ filtered.length }} shift{{ filtered.length !== 1 ? 's' : '' }}
+  </span>
+</div>
+
+<!-- Table Card -->
+<div class="card">
+  <div *ngIf="loading" class="placeholder-glow p-3">
+    <div class="d-flex gap-3 mb-3" *ngFor="let i of [1,2,3,4,5]">
+      <span class="placeholder col-3"></span>
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-1"></span>
+      <span class="placeholder col-2"></span>
+      <span class="placeholder col-1"></span>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && filtered.length === 0" class="text-center py-5">
+    <i class="fas fa-clock fs-1 text-muted mb-3 d-block"></i>
+    <div class="fw-semibold text-muted mb-1">No shifts found</div>
+    <div class="text-muted small" *ngIf="globalSearch || hasActiveFilters">Try adjusting your search or filters</div>
+    <div class="text-muted small" *ngIf="!globalSearch && !hasActiveFilters">Add your first shift to get started</div>
+    <button class="btn btn-primary mt-4" *ngIf="canCreate && !globalSearch && !hasActiveFilters" (click)="openCreate()">
+      <i class="fas fa-plus me-1"></i>New Shift
+    </button>
+  </div>
+
+  <div class="table-responsive" *ngIf="!loading && filtered.length > 0">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Shift</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Timings</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Hours</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Grace</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Type</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Working Days</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap">Status</th>
+          <th class="text-uppercase small text-muted fw-bold text-nowrap text-end"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of paged; trackBy: trackById" [style.opacity]="s.isActive ? '1' : '0.55'">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 bg-primary text-white" style="width:36px;height:36px;font-size:13px">{{ s.name?.charAt(0)?.toUpperCase() }}</div>
+              <div>
+                <div class="fw-semibold" style="font-size:13px">{{ s.name }}</div>
+                <div class="text-muted small">{{ s.code }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="fw-semibold">{{ s.startTime }}</span>
+            <span class="text-muted mx-1">–</span>
+            <span class="fw-semibold">{{ s.endTime }}</span>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ calcHours(s.startTime, s.endTime) }}</span>
+          </td>
+          <td class="text-muted small">{{ s.gracePeriodMinutes }} min</td>
+          <td>
+            <span class="badge rounded-pill"
+                  [ngClass]="s.isFlexible
+                    ? 'bg-info bg-opacity-10 text-info'
+                    : 'bg-secondary bg-opacity-10 text-secondary'">
+              {{ s.isFlexible ? 'Flexible' : 'Fixed' }}
+            </span>
+          </td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <span *ngFor="let d of dayBadges(s.workingDays)"
+                    class="badge bg-primary bg-opacity-10 text-primary"
+                    style="font-size:.7rem;">{{ d }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="badge rounded-pill"
+                  [ngClass]="s.isActive
+                    ? 'bg-success bg-opacity-10 text-success'
+                    : 'bg-danger bg-opacity-10 text-danger'">
+              {{ s.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="d-flex align-items-center justify-content-end gap-1">
+              <button *ngIf="canEdit && s.isActive" class="btn btn-sm btn-outline-secondary" title="Edit" (click)="openEdit(s)">
+                <i class="fas fa-pencil-alt"></i>
+              </button>
+              <button *ngIf="canDelete && s.isActive" class="btn btn-sm btn-outline-danger" title="Deactivate" (click)="deactivate(s)">
+                <i class="fas fa-trash"></i>
+              </button>
+              <button *ngIf="canDelete && !s.isActive" class="btn btn-sm btn-outline-success" title="Activate" (click)="activate(s)">
+                <i class="fas fa-check"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination-bar
+    *ngIf="!loading && filtered.length > 0"
+    [page]="page"
+    [pageSize]="pageSize"
+    [totalItems]="filtered.length"
+    (pageChange)="page = $event">
+  </app-pagination-bar>
+</div>
+<!-- Toasts -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9999">
+  <div *ngFor="let t of toasts" class="toast show align-items-center border-0 mb-2"
+       [ngClass]="t.type==='success' ? 'text-bg-success' : t.type==='warning' ? 'text-bg-warning' : 'text-bg-danger'"
+       (click)="dismissToast(t.id)">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="fas" [ngClass]="t.type==='success' ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
+        <span>{{ t.message }}</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" (click)="dismissToast(t.id); $event.stopPropagation()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Header / Filter Bar / Table Card: unchanged -->
+
+<!-- Create / Edit Modal -->
+<div class="modal-backdrop fade show" *ngIf="showModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+            <i class="fas fa-clock"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">{{ editingId ? 'Edit Shift' : 'New Shift' }}</h5>
+            <div class="text-muted small">{{ editingId ? 'Update shift timings and settings' : 'Define a new work shift' }}</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+      <div class="modal-body">
+        <form #shiftForm="ngForm" novalidate>
+
+          <!-- Name + Code -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-7">
+              <label class="form-label fw-semibold">Shift Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="name" [(ngModel)]="form.name"
+                     #nameField="ngModel" required minlength="2" maxlength="100"
+                     placeholder="e.g. Morning Shift">
+              <div class="invalid-feedback d-block"
+                   *ngIf="nameField.invalid && (nameField.dirty || nameField.touched || submitted)">
+                <span *ngIf="nameField.errors?.['required']">Shift name is required.</span>
+                <span *ngIf="nameField.errors?.['minlength']">At least 2 characters required.</span>
+              </div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Code <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="code" [(ngModel)]="form.code"
+                     #codeField="ngModel" required minlength="2" maxlength="20"
+                     placeholder="e.g. MORN">
+              <div class="invalid-feedback d-block"
+                   *ngIf="codeField.invalid && (codeField.dirty || codeField.touched || submitted)">
+                <span *ngIf="codeField.errors?.['required']">Code is required.</span>
+                <span *ngIf="codeField.errors?.['minlength']">At least 2 characters required.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Start + End + Grace -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Start Time <span class="text-danger">*</span></label>
+              <input type="time" class="form-control" name="startTime" [(ngModel)]="form.startTime"
+                     #startField="ngModel" required>
+              <div class="invalid-feedback d-block"
+                   *ngIf="startField.invalid && (startField.dirty || startField.touched || submitted)">
+                Start time is required.
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">End Time <span class="text-danger">*</span></label>
+              <input type="time" class="form-control" name="endTime" [(ngModel)]="form.endTime"
+                     #endField="ngModel" required>
+              <div class="invalid-feedback d-block"
+                   *ngIf="endField.invalid && (endField.dirty || endField.touched || submitted)">
+                End time is required.
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Grace Period (min)</label>
+              <input type="number" class="form-control" name="gracePeriodMinutes"
+                     [(ngModel)]="form.gracePeriodMinutes" #graceField="ngModel"
+                     min="0" max="120" placeholder="e.g. 15">
+              <div class="invalid-feedback d-block"
+                   *ngIf="graceField.invalid && (graceField.dirty || graceField.touched || submitted)">
+                <span *ngIf="graceField.errors?.['min']">Cannot be negative.</span>
+                <span *ngIf="graceField.errors?.['max']">Maximum 120 minutes.</span>
+              </div>
+              <div class="form-text">Minutes allowed before marking late</div>
+            </div>
+          </div>
+
+          <!-- Time error -->
+          <div class="alert alert-danger py-2 small mb-3" *ngIf="timeError">
+            <i class="fas fa-exclamation-circle me-1"></i> {{ timeError }}
+          </div>
+
+          <!-- Calculated hours -->
+          <div class="alert alert-light border py-2 small mb-3" *ngIf="form.startTime && form.endTime">
+            <i class="fas fa-info-circle me-1 text-primary"></i>
+            Working duration: <strong>{{ calcHours(form.startTime, form.endTime) }}</strong>
+            <span class="text-muted ms-2" *ngIf="form.endTime < form.startTime">(overnight — ends next day)</span>
+          </div>
+
+          <!-- Flexible toggle -->
+          <div class="mb-3">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="isFlexible"
+                     name="isFlexible" [(ngModel)]="form.isFlexible">
+              <label class="form-check-label fw-semibold" for="isFlexible">Flexible Shift</label>
+            </div>
+            <div class="form-text">Allow employees to choose their start time within the shift window</div>
+          </div>
+
+          <!-- Working Days -->
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Working Days</label>
+            <div class="d-flex flex-wrap gap-2">
+              <button *ngFor="let label of DAY_LABELS; let i = index"
+                      type="button"
+                      class="btn btn-sm"
+                      [class.btn-primary]="selectedDays[i]"
+                      [class.btn-outline-secondary]="!selectedDays[i]"
+                      [title]="DAY_FULL[i]"
+                      style="min-width:46px;"
+                      (click)="toggleDay(i)">
+                {{ label }}
+              </button>
+            </div>
+            <div class="form-text mt-1">Selected: {{ dayBadges(workingDaysJson).join(', ') || 'None' }}</div>
+          </div>
+
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="save(shiftForm)">
+          <i class="fas fa-save me-1"></i>{{ editingId ? 'Save Changes' : 'Create Shift' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

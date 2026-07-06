@@ -1,0 +1,715 @@
+<div class="payroll-page">
+
+  <!-- ── Page Header ────────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h4 class="page-title"><i class="fas fa-money-check-alt me-2"></i>Payroll</h4>
+      <span class="page-sub">Manage monthly payroll runs and salary structures</span>
+    </div>
+    <div class="page-header-right">
+      <button *ngIf="tab === 'runs'" class="btn-primary-action" (click)="showInitiateModal = true">
+        <i class="fas fa-play-circle me-1"></i> Initiate Payroll
+      </button>
+      <button *ngIf="tab === 'structures'" class="btn-primary-action" (click)="openCreateStructure()">
+        <i class="fas fa-plus me-1"></i> New Structure
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Tab Bar ────────────────────────────────────────────────────────── -->
+  <div class="tab-bar">
+    <button class="tab-btn" [class.active]="tab === 'runs'" (click)="onTabChange('runs')">
+      <i class="fas fa-calendar-alt me-1"></i> Payroll Runs
+    </button>
+    <button class="tab-btn" [class.active]="tab === 'structures'" (click)="onTabChange('structures')">
+      <i class="fas fa-layer-group me-1"></i> Salary Structures
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- PAYROLL RUNS TAB                                                    -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="tab === 'runs'" class="tab-content">
+
+    <div *ngIf="runsLoading" class="loading-state">
+      <i class="fas fa-circle-notch fa-spin fa-2x text-muted"></i>
+      <p class="mt-2 text-muted">Loading payroll runs…</p>
+    </div>
+
+    <div *ngIf="runsError" class="alert alert-danger">{{ runsError }}</div>
+
+    <div *ngIf="!runsLoading && !runs.length" class="empty-state">
+      <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
+      <h6 class="text-muted">No payroll runs yet</h6>
+      <p class="text-muted small">Click <strong>Initiate Payroll</strong> to create the first run for a month.</p>
+    </div>
+
+    <!-- Accordion list -->
+    <div class="runs-list" *ngIf="!runsLoading && runs.length">
+      <div class="run-card" *ngFor="let run of pagedRuns; trackBy: trackByRun"
+           [class.is-expanded]="expandedRunId === run.id">
+
+        <!-- Run accordion header -->
+        <div class="run-header" (click)="toggleRun(run.id)">
+          <div class="run-header-left">
+            <div class="run-chevron" [class.rotated]="expandedRunId === run.id">
+              <i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="run-title-block">
+              <span class="run-month-label">{{ getMonthName(run.month) }} {{ run.year }}</span>
+              <span class="run-status-badge" [class]="getStatusClass(run.status)">{{ run.status }}</span>
+            </div>
+          </div>
+          <div class="run-meta-strip">
+            <div class="run-meta-item">
+              <i class="fas fa-users"></i>
+              <span>{{ run.employeeCount }} employees</span>
+            </div>
+            <div class="run-meta-item">
+              <span class="meta-label">Gross</span>
+              <span class="meta-val">&#8377;{{ run.totalGross | number:'1.0-0' }}</span>
+            </div>
+            <div class="run-meta-item">
+              <span class="meta-label">Deductions</span>
+              <span class="meta-val deduct">&#8377;{{ run.totalDeductions | number:'1.0-0' }}</span>
+            </div>
+            <div class="run-meta-item">
+              <span class="meta-label">Net</span>
+              <span class="meta-val net">&#8377;{{ run.totalNet | number:'1.0-0' }}</span>
+            </div>
+          </div>
+          <div class="run-header-actions" (click)="$event.stopPropagation()">
+            <span *ngIf="run.status === 'Paid'" class="paid-on">
+              <i class="fas fa-check-circle text-success me-1"></i>Paid {{ run.processedAt | date:'d MMM y' }}
+            </span>
+            <button *ngIf="run.status === 'Draft'" class="btn-finalize"
+                    [disabled]="finalizingRunId === run.id"
+                    (click)="requestFinalize(run)">
+              <i class="fas fa-check-double me-1"></i>
+              {{ finalizingRunId === run.id ? 'Processing…' : 'Finalize & Pay' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Finalize confirmation bar -->
+        <div *ngIf="finalizeConfirmId === run.id" class="finalize-confirm">
+          <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+          This will mark the run as <strong>Paid</strong> and lock it. Continue?
+          <button class="btn-confirm-yes" (click)="finalizeRun(run.id)">Yes, Finalize</button>
+          <button class="btn-confirm-no" (click)="finalizeConfirmId = null">Cancel</button>
+        </div>
+
+        <!-- Run body (expanded) -->
+        <div class="run-body" *ngIf="expandedRunId === run.id">
+
+          <!-- Loading payslips -->
+          <div *ngIf="payslipsLoading[run.id]" class="payslips-loading">
+            <i class="fas fa-circle-notch fa-spin me-2"></i> Loading payslips…
+          </div>
+          <div *ngIf="payslipsError[run.id]" class="alert alert-danger m-3">{{ payslipsError[run.id] }}</div>
+
+          <ng-container *ngIf="runPayslips[run.id] as slips">
+
+            <!-- Summary bar -->
+            <div class="payslip-summary-bar">
+              <div class="psb-item">
+                <span class="psb-label">Verified</span>
+                <span class="psb-val" [class.all-verified]="countVerified(slips) === slips.length">
+                  {{ countVerified(slips) }} / {{ slips.length }}
+                </span>
+              </div>
+              <div class="psb-item">
+                <span class="psb-label">Total Gross</span>
+                <span class="psb-val">&#8377;{{ sumField(slips, 'grossSalary') | number:'1.0-0' }}</span>
+              </div>
+              <div class="psb-item">
+                <span class="psb-label">Total Deductions</span>
+                <span class="psb-val deduct">&#8377;{{ sumField(slips, 'totalDeductions') | number:'1.0-0' }}</span>
+              </div>
+              <div class="psb-item">
+                <span class="psb-label">Total LOP</span>
+                <span class="psb-val lop">&#8377;{{ sumField(slips, 'lopDeduction') | number:'1.0-0' }}</span>
+              </div>
+              <div class="psb-item">
+                <span class="psb-label">Total Net</span>
+                <span class="psb-val net">&#8377;{{ sumField(slips, 'netPay') | number:'1.0-0' }}</span>
+              </div>
+              <div class="psb-actions">
+                <button class="btn-verify-all"
+                        *ngIf="run.status === 'Draft'"
+                        [disabled]="verifyingAll[run.id] || countVerified(slips) === slips.length"
+                        (click)="verifyAll(run.id)">
+                  <i class="fas fa-check-double me-1"></i>
+                  {{ verifyingAll[run.id] ? 'Verifying…' : 'Verify All' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Payslip table -->
+            <div class="payslip-table-wrap">
+              <table class="payslip-table">
+                <thead>
+                  <tr>
+                    <th class="col-expand"></th>
+                    <th class="col-employee">Employee</th>
+                    <th class="col-attendance">Attendance</th>
+                    <th class="col-amt">Gross</th>
+                    <th class="col-amt">Deductions</th>
+                    <th class="col-amt">LOP</th>
+                    <th class="col-amt">Net Pay</th>
+                    <th class="col-status">Status</th>
+                    <th class="col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ng-container *ngFor="let slip of pagedPayslips(run.id, slips); trackBy: trackBySlip">
+
+                    <!-- Main row -->
+                    <tr class="payslip-row"
+                        [class.row-expanded]="expandedPayslipId === slip.id"
+                        [class.row-verified]="slip.isVerified">
+                      <td class="col-expand">
+                        <button class="expand-btn" (click)="openEdit(slip)"
+                                title="Edit payslip">
+                          <i class="fas fa-chevron-right"
+                             [class.rotated]="expandedPayslipId === slip.id"></i>
+                        </button>
+                      </td>
+                      <td class="col-employee">
+                        <div class="emp-name">{{ slip.employeeName }}</div>
+                        <div class="emp-code">{{ slip.employeeCode }}</div>
+                      </td>
+                      <td class="col-attendance">
+                        <div class="att-chips">
+                          <span class="ac ac-p" title="Present">P&nbsp;{{ slip.presentDays }}</span>
+                          <span class="ac ac-h" *ngIf="slip.halfDays" title="Half days">H&nbsp;{{ slip.halfDays }}</span>
+                          <span class="ac ac-l" *ngIf="slip.leaveDays" title="Leave">L&nbsp;{{ slip.leaveDays }}</span>
+                          <span class="ac ac-o" *ngIf="slip.holidayDays" title="Holiday">OH&nbsp;{{ slip.holidayDays }}</span>
+                          <span class="ac ac-lop" *ngIf="slip.lopDays" title="Loss of Pay">LOP&nbsp;{{ slip.lopDays }}</span>
+                        </div>
+                        <div class="att-wd">{{ slip.workingDays }} working days</div>
+                      </td>
+                      <td class="col-amt">&#8377;{{ slip.grossSalary | number:'1.0-0' }}</td>
+                      <td class="col-amt deduct-amt">&#8377;{{ slip.totalDeductions | number:'1.0-0' }}</td>
+                      <td class="col-amt lop-amt" [class.lop-zero]="!slip.lopDeduction">
+                        &#8377;{{ slip.lopDeduction | number:'1.0-0' }}
+                      </td>
+                      <td class="col-amt net-amt">&#8377;{{ slip.netPay | number:'1.0-0' }}</td>
+                      <td class="col-status">
+                        <span class="vbadge" [class.verified]="slip.isVerified">
+                          <i class="fas" [class.fa-check-circle]="slip.isVerified"
+                             [class.fa-clock]="!slip.isVerified"></i>
+                          {{ slip.isVerified ? 'Verified' : 'Pending' }}
+                        </span>
+                      </td>
+                      <td class="col-actions">
+                        <div class="row-act-group">
+                          <button class="ra-btn edit" title="Edit" (click)="openEdit(slip)"
+                                  [disabled]="savingPayslipId === slip.id">
+                            <i class="fas fa-edit"></i>
+                          </button>
+                          <button class="ra-btn verify" title="Verify"
+                                  *ngIf="!slip.isVerified && run.status === 'Draft'"
+                                  [disabled]="verifyingPayslipId === slip.id"
+                                  (click)="verifyPayslip(slip)">
+                            <i class="fas fa-check"></i>
+                          </button>
+                          <button class="ra-btn unverify" title="Unverify"
+                                  *ngIf="slip.isVerified && run.status === 'Draft'"
+                                  [disabled]="verifyingPayslipId === slip.id"
+                                  (click)="unverifyPayslip(slip)">
+                            <i class="fas fa-undo-alt"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <!-- Inline edit panel -->
+                    <tr *ngIf="expandedPayslipId === slip.id && editForm" class="edit-row">
+                      <td colspan="9">
+                        <div class="edit-panel">
+
+                          <div class="edit-panel-header">
+                            <div class="eph-title">
+                              <i class="fas fa-user-edit me-2"></i>
+                              Editing payslip for <strong>{{ slip.employeeName }}</strong>
+                              <span *ngIf="slip.employeeCode" class="eph-code">&nbsp;({{ slip.employeeCode }})</span>
+                            </div>
+                            <div class="eph-close" (click)="cancelEdit()">
+                              <i class="fas fa-times"></i>
+                            </div>
+                          </div>
+
+                          <div *ngIf="saveError" class="edit-error">
+                            <i class="fas fa-exclamation-circle me-1"></i> {{ saveError }}
+                          </div>
+
+                          <div class="edit-grid">
+
+                            <!-- Attendance section -->
+                            <div class="edit-section">
+                              <div class="es-title"><i class="fas fa-calendar-check me-1"></i> Attendance</div>
+                              <div class="es-fields">
+                                <div class="ef-row">
+                                  <label>Working Days</label>
+                                  <input type="number" min="0" max="31" [(ngModel)]="editForm.workingDays"
+                                         (input)="recomputeLop()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Present Days</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.presentDays"
+                                         (input)="recomputeLop()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Half Days</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.halfDays"
+                                         (input)="recomputeLop()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Leave Days</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.leaveDays"
+                                         (input)="recomputeLop()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Holidays</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.holidayDays"
+                                         (input)="recomputeLop()">
+                                </div>
+                                <div class="ef-row lop-row">
+                                  <label>LOP Days <span class="auto-tag">auto</span></label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.lopDays"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row lop-row">
+                                  <label>LOP Deduction <span class="auto-tag">auto</span></label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.lopDeduction"
+                                         (input)="recomputeNet()">
+                                </div>
+                              </div>
+                            </div>
+
+                            <!-- Earnings section -->
+                            <div class="edit-section">
+                              <div class="es-title"><i class="fas fa-plus-circle me-1 text-success"></i> Earnings</div>
+                              <div class="es-fields">
+                                <div class="ef-row">
+                                  <label>Gross Salary</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.grossSalary"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Basic Salary</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.basicSalary"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>HRA</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.hra"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Special Allowance</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.specialAllowance"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Other Earnings</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.otherEarnings"
+                                         (input)="recomputeNet()">
+                                </div>
+                              </div>
+                            </div>
+
+                            <!-- Deductions section -->
+                            <div class="edit-section">
+                              <div class="es-title"><i class="fas fa-minus-circle me-1 text-danger"></i> Deductions</div>
+                              <div class="es-fields">
+                                <div class="ef-row">
+                                  <label>PF (Employee)</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.pfEmployee"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row ef-employer">
+                                  <label>PF (Employer)</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.pfEmployer"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>ESI (Employee)</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.esiEmployee"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row ef-employer">
+                                  <label>ESI (Employer)</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.esiEmployer"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Prof. Tax</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.professionalTax"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>TDS</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.tds"
+                                         (input)="recomputeNet()">
+                                </div>
+                                <div class="ef-row">
+                                  <label>Other Deductions</label>
+                                  <input type="number" min="0" [(ngModel)]="editForm.otherDeductions"
+                                         (input)="recomputeNet()">
+                                </div>
+                              </div>
+                            </div>
+
+                            <!-- Live summary -->
+                            <div class="edit-section summary-col">
+                              <div class="es-title"><i class="fas fa-calculator me-1"></i> Summary</div>
+                              <div class="net-summary">
+                                <div class="ns-row">
+                                  <span class="ns-label">Gross</span>
+                                  <span class="ns-val earn">&#8377;{{ editForm.grossSalary | number:'1.0-0' }}</span>
+                                </div>
+                                <div class="ns-row" *ngIf="editForm.otherEarnings">
+                                  <span class="ns-label">Other Earnings</span>
+                                  <span class="ns-val earn">+ &#8377;{{ editForm.otherEarnings | number:'1.0-0' }}</span>
+                                </div>
+                                <div class="ns-divider"></div>
+                                <div class="ns-row">
+                                  <span class="ns-label">Total Earnings</span>
+                                  <span class="ns-val earn">&#8377;{{ editForm.totalEarnings | number:'1.0-0' }}</span>
+                                </div>
+                                <div class="ns-row">
+                                  <span class="ns-label">Total Deductions</span>
+                                  <span class="ns-val deduct">- &#8377;{{ editForm.totalDeductions | number:'1.0-0' }}</span>
+                                </div>
+                                <div class="ns-divider"></div>
+                                <div class="ns-row net-row">
+                                  <span class="ns-label">Net Pay</span>
+                                  <span class="ns-val net">&#8377;{{ editForm.netPay | number:'1.0-0' }}</span>
+                                </div>
+                                <div class="ns-row ctc-row">
+                                  <span class="ns-label small">CTC (with employer)</span>
+                                  <span class="ns-val ctc">&#8377;{{ editForm.grossSalary + editForm.pfEmployer + editForm.esiEmployer | number:'1.0-0' }}</span>
+                                </div>
+                              </div>
+                              <div class="edit-act-btns">
+                                <button class="btn-save-slip" (click)="savePayslip(slip)"
+                                        [disabled]="savingPayslipId === slip.id">
+                                  <i class="fas fa-save me-1"></i>
+                                  {{ savingPayslipId === slip.id ? 'Saving…' : 'Save Changes' }}
+                                </button>
+                                <button class="btn-cancel-slip" (click)="cancelEdit()">
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+
+                          </div><!-- /edit-grid -->
+                        </div><!-- /edit-panel -->
+                      </td>
+                    </tr>
+
+                  </ng-container>
+                </tbody>
+              </table>
+            </div><!-- /table-wrap -->
+
+            <app-pagination-bar
+              *ngIf="slips.length > 0"
+              [page]="payslipPage[run.id] || 0"
+              [pageSize]="payslipPageSize"
+              [totalItems]="slips.length"
+              (pageChange)="onPayslipPageChange(run.id, $event)">
+            </app-pagination-bar>
+
+          </ng-container>
+        </div><!-- /run-body -->
+
+      </div><!-- /run-card -->
+    </div><!-- /runs-list -->
+
+    <app-pagination-bar
+      *ngIf="!runsLoading && runs.length > 0"
+      [page]="runsPage"
+      [pageSize]="runsPageSize"
+      [totalItems]="runs.length"
+      (pageChange)="runsPage = $event">
+    </app-pagination-bar>
+
+  </div><!-- /tab runs -->
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- SALARY STRUCTURES TAB                                               -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="tab === 'structures'" class="tab-content">
+
+    <div *ngIf="structuresLoading" class="loading-state">
+      <i class="fas fa-circle-notch fa-spin fa-2x text-muted"></i>
+    </div>
+    <div *ngIf="structureError" class="alert alert-danger">{{ structureError }}</div>
+
+    <div *ngIf="!structuresLoading && !structures.length" class="empty-state">
+      <i class="fas fa-layer-group fa-3x text-muted mb-3"></i>
+      <h6 class="text-muted">No salary structures yet</h6>
+    </div>
+
+    <div class="structure-grid" *ngIf="structures.length">
+      <div class="struct-card" *ngFor="let s of structures">
+        <div class="sc-header">
+          <span class="sc-name">{{ s.name }}</span>
+          <div class="sc-badges">
+            <span class="sb" [class.sb-on]="s.pfApplicable">PF {{ s.pfApplicable ? 'On' : 'Off' }}</span>
+            <span class="sb" [class.sb-on]="s.esicApplicable">ESI {{ s.esicApplicable ? 'On' : 'Off' }}</span>
+            <span class="sb sb-on" *ngIf="s.ptState">PT: {{ s.ptState }}</span>
+          </div>
+        </div>
+        <div class="sc-body">
+          <div class="sc-row"><span>Gross</span><span class="earn">&#8377;{{ s.grossSalary | number:'1.0-0' }}</span></div>
+          <div class="sc-row"><span>Basic</span><span>&#8377;{{ s.basicSalary | number:'1.0-0' }}</span></div>
+          <div class="sc-row"><span>HRA</span><span>&#8377;{{ s.hra | number:'1.0-0' }}</span></div>
+          <div class="sc-row"><span>Special Allow.</span><span>&#8377;{{ s.specialAllowance | number:'1.0-0' }}</span></div>
+          <div class="sc-divider"></div>
+          <div class="sc-row"><span>PF (Emp.)</span><span class="deduct">- &#8377;{{ s.pfEmployee | number:'1.0-0' }}</span></div>
+          <div class="sc-row"><span>ESI (Emp.)</span><span class="deduct">- &#8377;{{ s.esiEmployee | number:'1.0-0' }}</span></div>
+          <div class="sc-row"><span>Prof. Tax</span><span class="deduct">- &#8377;{{ s.professionalTax | number:'1.0-0' }}</span></div>
+          <div class="sc-row"><span>TDS</span><span class="deduct">- &#8377;{{ s.tds | number:'1.0-0' }}</span></div>
+          <div class="sc-divider"></div>
+          <div class="sc-row net-row"><span>Net Salary</span><span class="net">&#8377;{{ s.netSalary | number:'1.0-0' }}</span></div>
+          <div class="sc-row ctc-row"><span>CTC Monthly</span><span class="ctc">&#8377;{{ s.ctcMonthly | number:'1.0-0' }}</span></div>
+          <div class="sc-row ctc-row"><span>CTC Annual</span><span class="ctc">&#8377;{{ s.ctcAnnual | number:'1.0-0' }}</span></div>
+        </div>
+        <div class="sc-footer">
+          <button class="sc-btn edit" (click)="openEditStructure(s)"><i class="fas fa-edit"></i> Edit</button>
+          <button class="sc-btn delete" (click)="confirmDeleteStructure(s)"><i class="fas fa-trash-alt"></i> Delete</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab structures -->
+
+</div><!-- /payroll-page -->
+
+
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<!-- INITIATE PAYROLL MODAL                                                  -->
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="showInitiateModal" (click)="showInitiateModal = false"></div>
+<div class="modal-box" *ngIf="showInitiateModal">
+  <div class="modal-hdr">
+    <span><i class="fas fa-play-circle me-2"></i>Initiate Payroll Run</span>
+    <button class="modal-close" (click)="showInitiateModal = false"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="modal-bdy">
+    <p class="text-muted small mb-3">
+      This will create payslips for all active employees with a salary structure assigned,
+      automatically calculating attendance-based LOP deductions.
+    </p>
+    <div class="row g-2">
+      <div class="col-6">
+        <label class="form-label">Month</label>
+        <select class="form-select" [(ngModel)]="runMonth">
+          <option *ngFor="let m of months; let i = index" [value]="i + 1">{{ m }}</option>
+        </select>
+      </div>
+      <div class="col-6">
+        <label class="form-label">Year</label>
+        <select class="form-select" [(ngModel)]="runYear">
+          <option *ngFor="let y of years" [value]="y">{{ y }}</option>
+        </select>
+      </div>
+    </div>
+    <div *ngIf="initiateError" class="alert alert-danger mt-3">{{ initiateError }}</div>
+  </div>
+  <div class="modal-ftr">
+    <button class="btn btn-secondary btn-sm me-2" (click)="showInitiateModal = false">Cancel</button>
+    <button class="btn btn-primary btn-sm" [disabled]="initiating" (click)="initiateRun()">
+      <i class="fas fa-play-circle me-1"></i>
+      {{ initiating ? 'Initiating…' : 'Initiate' }}
+    </button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<!-- SALARY STRUCTURE MODAL                                                  -->
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="showStructureModal" (click)="showStructureModal = false"></div>
+<div class="modal-box modal-xl" *ngIf="showStructureModal">
+  <div class="modal-hdr">
+    <span>{{ editingStructureId ? 'Edit' : 'New' }} Salary Structure</span>
+    <button class="modal-close" (click)="showStructureModal = false"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="modal-bdy">
+    <div class="row g-2">
+      <div class="col-12">
+        <label class="form-label">Structure Name *</label>
+        <input class="form-control form-control-sm" [(ngModel)]="structureForm.name" placeholder="e.g. Senior Dev L3">
+      </div>
+    </div>
+
+    <!-- Statutory settings -->
+    <div class="statutory-section mt-3">
+      <div class="stat-title">Statutory Settings</div>
+      <div class="stat-row">
+        <div class="stat-item">
+          <span>PF Applicable</span>
+          <div class="toggle-group">
+            <button class="toggle-btn" [class.active]="structureForm.pfApplicable"
+                    (click)="structureForm.pfApplicable = true; onPfApplicableChange()">Yes</button>
+            <button class="toggle-btn" [class.active]="!structureForm.pfApplicable"
+                    (click)="structureForm.pfApplicable = false; onPfApplicableChange()">No</button>
+          </div>
+        </div>
+        <div class="stat-item">
+          <span>ESIC Applicable</span>
+          <div class="toggle-group">
+            <button class="toggle-btn" [class.active]="structureForm.esicApplicable"
+                    (click)="structureForm.esicApplicable = true; onEsicApplicableChange()">Yes</button>
+            <button class="toggle-btn" [class.active]="!structureForm.esicApplicable"
+                    (click)="structureForm.esicApplicable = false; onEsicApplicableChange()">No</button>
+          </div>
+        </div>
+        <div class="stat-item">
+          <span>PT State</span>
+          <select class="form-select form-select-sm" [(ngModel)]="structureForm.ptState" (change)="onPtStateChange()">
+            <option *ngFor="let p of PT_STATES" [value]="p.value">{{ p.label }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Earnings / Deductions tables -->
+    <div class="row g-3 mt-1">
+      <div class="col-md-6">
+        <div class="comp-table-title">Earnings</div>
+        <table class="comp-table">
+          <thead><tr><th>Component</th><th>Monthly (Rs.)</th><th>Annual</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Gross Salary</td>
+              <td><input type="number" class="comp-input" [(ngModel)]="structureForm.grossSalary" (change)="onGrossChange()"></td>
+              <td class="comp-annual">{{ annual(structureForm.grossSalary) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>Basic Salary</td>
+              <td><input type="number" class="comp-input" [(ngModel)]="structureForm.basicSalary" (change)="onBasicChange()"></td>
+              <td class="comp-annual">{{ annual(structureForm.basicSalary) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>HRA</td>
+              <td><input type="number" class="comp-input" [(ngModel)]="structureForm.hra"></td>
+              <td class="comp-annual">{{ annual(structureForm.hra) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>Special Allowance</td>
+              <td><input type="number" class="comp-input" [(ngModel)]="structureForm.specialAllowance"></td>
+              <td class="comp-annual">{{ annual(structureForm.specialAllowance) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>Transport Allow.</td>
+              <td><input type="number" class="comp-input" [(ngModel)]="structureForm.transportAllowance"></td>
+              <td class="comp-annual">{{ annual(structureForm.transportAllowance) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>Medical Allow.</td>
+              <td><input type="number" class="comp-input" [(ngModel)]="structureForm.medicalAllowance"></td>
+              <td class="comp-annual">{{ annual(structureForm.medicalAllowance) | number:'1.0-0' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="col-md-6">
+        <div class="comp-table-title">Deductions</div>
+        <table class="comp-table">
+          <thead><tr><th>Component</th><th>Monthly (Rs.)</th><th>Annual</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>PF (Employee)</td>
+              <td><input type="number" class="comp-input comp-deduct"
+                         [(ngModel)]="structureForm.pfEmployee"
+                         [disabled]="!structureForm.pfApplicable"></td>
+              <td class="comp-annual">{{ annual(structureForm.pfEmployee) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>PF (Employer)</td>
+              <td><input type="number" class="comp-input comp-deduct"
+                         [(ngModel)]="structureForm.pfEmployer"
+                         [disabled]="!structureForm.pfApplicable"></td>
+              <td class="comp-annual">{{ annual(structureForm.pfEmployer) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>ESI (Employee)</td>
+              <td><input type="number" class="comp-input comp-deduct"
+                         [(ngModel)]="structureForm.esiEmployee"
+                         [disabled]="!structureForm.esicApplicable"></td>
+              <td class="comp-annual">{{ annual(structureForm.esiEmployee) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>ESI (Employer)</td>
+              <td><input type="number" class="comp-input comp-deduct"
+                         [(ngModel)]="structureForm.esiEmployer"
+                         [disabled]="!structureForm.esicApplicable"></td>
+              <td class="comp-annual">{{ annual(structureForm.esiEmployer) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>Professional Tax</td>
+              <td><input type="number" class="comp-input comp-deduct" [(ngModel)]="structureForm.professionalTax"></td>
+              <td class="comp-annual">{{ annual(structureForm.professionalTax) | number:'1.0-0' }}</td>
+            </tr>
+            <tr>
+              <td>TDS</td>
+              <td><input type="number" class="comp-input comp-deduct" [(ngModel)]="structureForm.tds"></td>
+              <td class="comp-annual">{{ annual(structureForm.tds) | number:'1.0-0' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live summary bar -->
+    <div class="salary-summary mt-3">
+      <div class="summary-item">
+        <span>Net Salary</span>
+        <strong>Rs. {{ computedNet | number:'1.0-0' }}</strong>
+      </div>
+      <div class="summary-item">
+        <span>CTC Monthly</span>
+        <strong>Rs. {{ computedCtcMonthly | number:'1.0-0' }}</strong>
+      </div>
+      <div class="summary-item">
+        <span>CTC Annual</span>
+        <strong>Rs. {{ computedCtcAnnual | number:'1.0-0' }}</strong>
+      </div>
+    </div>
+
+    <div *ngIf="structureFormError" class="alert alert-danger mt-2">{{ structureFormError }}</div>
+  </div>
+  <div class="modal-ftr">
+    <button class="btn btn-secondary btn-sm me-2" (click)="showStructureModal = false">Cancel</button>
+    <button class="btn btn-primary btn-sm" [disabled]="structureSaving" (click)="saveStructure()">
+      {{ structureSaving ? 'Saving…' : (editingStructureId ? 'Update' : 'Create') }}
+    </button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<!-- DELETE STRUCTURE CONFIRM                                                -->
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="deleteTargetId" (click)="deleteTargetId = null"></div>
+<div class="modal-box modal-sm" *ngIf="deleteTargetId">
+  <div class="modal-hdr danger-hdr">
+    <span><i class="fas fa-exclamation-triangle me-2"></i>Delete Structure</span>
+    <button class="modal-close" (click)="deleteTargetId = null"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="modal-bdy">
+    <p>Delete <strong>{{ deleteTargetName }}</strong>? This cannot be undone.</p>
+  </div>
+  <div class="modal-ftr">
+    <button class="btn btn-secondary btn-sm me-2" (click)="deleteTargetId = null">Cancel</button>
+    <button class="btn btn-danger btn-sm" [disabled]="deletingStructure" (click)="doDeleteStructure()">
+      {{ deletingStructure ? 'Deleting…' : 'Delete' }}
+    </button>
+  </div>
+</div>

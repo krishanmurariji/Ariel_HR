@@ -1,0 +1,116 @@
+<div class="row g-3">
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Employee Code <span class="text-danger">*</span></label>
+    <input type="text" class="form-control" [(ngModel)]="form.employeeCode" name="employeeCode"
+           placeholder="e.g. EMP-2024-001"
+           [class.is-invalid]="(submitted && !form.employeeCode?.trim()) || !!fieldErrors['employeeCode']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['employeeCode']">{{ fieldErrors['employeeCode'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Date of Joining <span class="text-danger">*</span></label>
+    <input type="date" class="form-control" [(ngModel)]="form.dateOfJoining" name="dateOfJoining"
+           [max]="maxJoiningDate"
+           [class.is-invalid]="(submitted && !form.dateOfJoining) || !!fieldErrors['dateOfJoining']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['dateOfJoining']">{{ fieldErrors['dateOfJoining'] }}</div>
+    <div class="form-text" *ngIf="!fieldErrors['dateOfJoining']">Must be on/after the date of birth and no more than 1 year in the future.</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Expected Joining Date</label>
+    <input type="date" class="form-control" [(ngModel)]="form.expectedJoiningDate" name="expectedJoiningDate">
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-6">
+    <label class="form-label fw-semibold">Employment Type <span class="text-danger">*</span></label>
+    <select class="form-select" [(ngModel)]="form.employmentType" name="employmentType"
+            [class.is-invalid]="(submitted && !form.employmentType) || !!fieldErrors['employmentType']">
+      <option value="">-- Select --</option>
+      <option value="FullTime">Full Time</option>
+      <option value="PartTime">Part Time</option>
+      <option value="Contract">Contract</option>
+      <option value="Intern">Intern</option>
+      <option value="Consultant">Consultant</option>
+    </select>
+    <div class="invalid-feedback" *ngIf="fieldErrors['employmentType']">{{ fieldErrors['employmentType'] }}</div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <label class="form-label fw-semibold">Organization / Department <span class="text-danger">*</span></label>
+    <select class="form-select" [(ngModel)]="form.departmentId" name="departmentId"
+            (ngModelChange)="onDeptChange()"
+            [class.is-invalid]="(submitted && !form.departmentId) || !!fieldErrors['departmentId']">
+      <option value="">-- Select Organization --</option>
+      <ng-container *ngFor="let org of organizations">
+        <option [value]="org.id">{{ org.displayName }}</option>
+        <option *ngFor="let sub of org.children" [value]="sub.id">&nbsp;&nbsp;&nbsp;&nbsp;&#8627; {{ sub.displayName }}</option>
+      </ng-container>
+    </select>
+    <div class="invalid-feedback" *ngIf="fieldErrors['departmentId']">{{ fieldErrors['departmentId'] }}</div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <label class="form-label fw-semibold">Designation <span class="text-danger">*</span></label>
+    <select class="form-select" [(ngModel)]="form.designationId" name="designationId"
+            [class.is-invalid]="(submitted && !form.designationId) || !!fieldErrors['designationId']">
+      <option value="">-- Select Designation --</option>
+      <option *ngFor="let r of designations" [value]="r.id">{{ r.displayName }}</option>
+    </select>
+    <div class="invalid-feedback" *ngIf="fieldErrors['designationId']">{{ fieldErrors['designationId'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-6">
+    <label class="form-label fw-semibold">Branch <span class="text-danger">*</span></label>
+    <select class="form-select" [(ngModel)]="form.branchId" name="branchId"
+            [class.is-invalid]="(submitted && !form.branchId) || !!fieldErrors['branchId']">
+      <option value="">-- Select Branch --</option>
+      <option *ngFor="let b of visibleBranches" [value]="b.id">
+        {{ b.name }}{{ !b.isActive ? ' (Inactive)' : '' }}
+      </option>
+    </select>
+    <div class="invalid-feedback" *ngIf="fieldErrors['branchId']">{{ fieldErrors['branchId'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Shift <span class="text-danger">*</span></label>
+    <select class="form-select" [(ngModel)]="form.shiftId" name="shiftId"
+            [class.is-invalid]="(submitted && !form.shiftId) || !!fieldErrors['shiftId']">
+      <option value="">-- Select Shift --</option>
+      <option *ngFor="let s of visibleShifts" [value]="s.id">
+        {{ s.name }}{{ !s.isActive ? ' (Inactive)' : '' }}
+      </option>
+    </select>
+    <div class="invalid-feedback" *ngIf="fieldErrors['shiftId']">{{ fieldErrors['shiftId'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Reporting Manager</label>
+    <select class="form-select" [(ngModel)]="form.reportingManagerId" name="reportingManagerId">
+      <option value="">-- None --</option>
+      <option *ngFor="let m of managers" [value]="m.id">
+        {{ m.firstName }} {{ m.lastName }}<ng-container *ngIf="m.employeeCode"> ({{ m.employeeCode }})</ng-container>
+      </option>
+    </select>
+    <div class="form-text text-muted">Used for leave request routing.</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Work Email</label>
+    <input type="email" class="form-control" [(ngModel)]="form.workEmail" name="workEmail"
+           placeholder="e.g. rahul.sharma@company.com"
+           [class.is-invalid]="!!fieldErrors['workEmail']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['workEmail']">{{ fieldErrors['workEmail'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Work Location Type</label>
+    <select class="form-select" [(ngModel)]="form.workLocationType" name="workLocationType">
+      <option value="">-- Select --</option>
+      <option value="Office">Office</option>
+      <option value="Remote">Remote</option>
+      <option value="Hybrid">Hybrid</option>
+    </select>
+  </div>
+
+</div>

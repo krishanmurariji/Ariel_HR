@@ -1,0 +1,320 @@
+<div *ngIf="loading" class="d-flex justify-content-center py-5">
+  <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+</div>
+
+<div *ngIf="!loading && loadError" class="alert alert-danger">
+  <i class="fas fa-exclamation-circle me-1"></i>{{ loadError }}
+</div>
+
+<div *ngIf="!loading && !loadError && profile">
+
+  <!-- Profile Header -->
+  <div class="card mb-3">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+      <img *ngIf="profilePictureUrl" [src]="profilePictureUrl" alt="Profile picture"
+           class="rounded-circle" style="width:88px;height:88px;object-fit:cover;">
+      <div *ngIf="!profilePictureUrl" class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
+           [style.background]="avatarColor(e.fullName || '')" style="width:88px;height:88px;font-size:28px;">
+        {{ initials(e.fullName || '') }}
+      </div>
+
+      <div class="flex-grow-1">
+        <h4 class="fw-bold mb-1">{{ e.fullName }}</h4>
+        <div class="text-muted small mb-1">
+          <span *ngIf="e.designationName">{{ e.designationName }}</span>
+          <span *ngIf="e.designationName && e.organizationName"> &middot; </span>
+          <span *ngIf="e.organizationName">{{ e.organizationName }}</span>
+        </div>
+        <div class="d-flex flex-wrap gap-3 small text-muted">
+          <span *ngIf="e.employeeCode"><i class="fas fa-id-badge me-1"></i>{{ e.employeeCode }}</span>
+          <span *ngIf="e.email"><i class="fas fa-envelope me-1"></i>{{ e.email }}</span>
+          <span *ngIf="e.phone"><i class="fas fa-phone me-1"></i>{{ e.phone }}</span>
+        </div>
+      </div>
+
+      <span class="badge rounded-pill" [ngClass]="statusClass(e.status)" style="font-size:13px;">{{ e.status }}</span>
+    </div>
+  </div>
+
+  <!-- Tab Nav -->
+  <ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto">
+    <li class="nav-item" *ngFor="let tab of tabs">
+      <button type="button" class="nav-link" [class.active]="activeTab === tab.key" (click)="activeTab = tab.key">
+        <i class="fas {{ tab.icon }} me-1"></i>{{ tab.label }}
+      </button>
+    </li>
+  </ul>
+
+  <!-- ══ OVERVIEW ══════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'overview'">
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-user me-1"></i>Personal Information</div>
+      <div class="card-body row g-3">
+        <div class="col-6 col-md-3"><div class="text-muted small">First Name</div><div>{{ e.firstName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Middle Name</div><div>{{ e.middleName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Last Name</div><div>{{ e.lastName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Date of Birth</div><div>{{ formatDate(e.dateOfBirth) }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Gender</div><div>{{ e.gender || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Marital Status</div><div>{{ e.maritalStatus || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Blood Group</div><div>{{ e.bloodGroup || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Nationality</div><div>{{ e.nationality || '—' }}</div></div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-address-book me-1"></i>Contact &amp; Address</div>
+      <div class="card-body row g-3">
+        <div class="col-6 col-md-3"><div class="text-muted small">Mobile</div><div>{{ e.phone || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Alternate Phone</div><div>{{ e.alternatePhone || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Email</div><div>{{ e.email || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Work Email</div><div>{{ e.workEmail || '—' }}</div></div>
+        <div class="col-12"><div class="text-muted small">Permanent Address</div><div>{{ e.permanentAddress || '—' }}</div></div>
+        <div class="col-12"><div class="text-muted small">Current Address</div><div>{{ e.currentAddress || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">City</div><div>{{ e.city || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">State</div><div>{{ e.state || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Pin Code</div><div>{{ e.pinCode || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Country</div><div>{{ e.country || '—' }}</div></div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-phone-alt me-1"></i>Emergency Contact</div>
+      <div class="card-body row g-3">
+        <div class="col-6 col-md-4"><div class="text-muted small">Name</div><div>{{ e.emergencyContactName || '—' }}</div></div>
+        <div class="col-6 col-md-4"><div class="text-muted small">Relation</div><div>{{ e.emergencyRelation || '—' }}</div></div>
+        <div class="col-6 col-md-4"><div class="text-muted small">Phone</div><div>{{ e.emergencyContactPhone || '—' }}</div></div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-id-card me-1"></i>Identity Documents</div>
+      <div class="card-body row g-3">
+        <div class="col-6 col-md-3"><div class="text-muted small">PAN Number</div><div>{{ e.panNumber || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Aadhaar Number</div><div>{{ e.aadharNumber || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Passport Number</div><div>{{ e.passportNumber || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Passport Expiry</div><div>{{ formatDate(e.passportExpiry) }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Driving License</div><div>{{ e.drivingLicense || '—' }}</div></div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-university me-1"></i>Bank &amp; Statutory Details</div>
+      <div class="card-body row g-3">
+        <div class="col-6 col-md-3"><div class="text-muted small">Bank Name</div><div>{{ e.bankName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Account Number</div><div>{{ e.bankAccountNumber || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">IFSC Code</div><div>{{ e.ifscCode || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Account Holder</div><div>{{ e.bankAccountHolder || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Branch</div><div>{{ e.bankBranch || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Account Type</div><div>{{ e.bankAccountType || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">UAN Number</div><div>{{ e.uanNumber || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">PF Number</div><div>{{ e.pfNumber || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">ESIC Number</div><div>{{ e.esicNumber || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">PT State</div><div>{{ e.ptState || '—' }}</div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ EMPLOYMENT ════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'employment'">
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-briefcase me-1"></i>Job Details</div>
+      <div class="card-body row g-3">
+        <div class="col-6 col-md-3"><div class="text-muted small">Employee Code</div><div>{{ e.employeeCode || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Date of Joining</div><div>{{ formatDate(e.dateOfJoining) }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Employment Type</div><div>{{ e.employmentType || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Status</div><div>{{ e.status || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Department</div><div>{{ e.organizationName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Designation</div><div>{{ e.designationName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Branch</div><div>{{ e.branchName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Shift</div><div>{{ e.shiftName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Reporting Manager</div><div>{{ e.reportingManagerName || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Work Location</div><div>{{ e.workLocationType || '—' }}</div></div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-hourglass-half me-1"></i>Probation &amp; Notice</div>
+      <div class="card-body row g-3">
+        <div class="col-6 col-md-3"><div class="text-muted small">Probation Duration</div><div>{{ e.probationDuration ? (e.probationDuration + ' ' + (e.probationUnit || '')) : '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Confirmation Status</div><div>{{ e.confirmationStatus || '—' }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Confirmation Date</div><div>{{ formatDate(e.confirmationDate) }}</div></div>
+        <div class="col-6 col-md-3"><div class="text-muted small">Notice Period</div><div>{{ e.noticePeriodDays ? (e.noticePeriodDays + ' days') : '—' }}</div></div>
+        <ng-container *ngIf="e.noticeStartDate">
+          <div class="col-6 col-md-3"><div class="text-muted small">Notice Start Date</div><div>{{ formatDate(e.noticeStartDate) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">Last Working Date</div><div>{{ formatDate(e.lastWorkingDate) }}</div></div>
+          <div class="col-12"><div class="text-muted small">Exit Reason</div><div>{{ e.exitReason || '—' }}</div></div>
+        </ng-container>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ COMPENSATION ══════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'compensation'">
+
+    <div class="card mb-3" *ngIf="profile.salaryStructure as s; else noSalary">
+      <div class="card-header fw-semibold"><i class="fas fa-wallet me-1"></i>Salary Structure — {{ s.name }}</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12"><h6 class="text-muted text-uppercase small fw-bold">Earnings</h6></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">Gross Salary</div><div>{{ formatCurrency(s.grossSalary) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">Basic Salary</div><div>{{ formatCurrency(s.basicSalary) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">HRA</div><div>{{ formatCurrency(s.hra) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">Special Allowance</div><div>{{ formatCurrency(s.specialAllowance) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">Transport Allowance</div><div>{{ formatCurrency(s.transportAllowance) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">Medical Allowance</div><div>{{ formatCurrency(s.medicalAllowance) }}</div></div>
+
+          <div class="col-12 mt-3"><h6 class="text-muted text-uppercase small fw-bold">Deductions</h6></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">PF (Employee)</div><div>{{ formatCurrency(s.pfEmployee) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">PF (Employer)</div><div>{{ formatCurrency(s.pfEmployer) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">ESI (Employee)</div><div>{{ formatCurrency(s.esiEmployee) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">ESI (Employer)</div><div>{{ formatCurrency(s.esiEmployer) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">Professional Tax</div><div>{{ formatCurrency(s.professionalTax) }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted small">TDS</div><div>{{ formatCurrency(s.tds) }}</div></div>
+
+          <div class="col-12 mt-3"><h6 class="text-muted text-uppercase small fw-bold">Summary</h6></div>
+          <div class="col-6 col-md-4"><div class="text-muted small">Net Salary (Monthly)</div><div class="fw-bold">{{ formatCurrency(s.netSalary) }}</div></div>
+          <div class="col-6 col-md-4"><div class="text-muted small">CTC (Monthly)</div><div class="fw-bold">{{ formatCurrency(s.ctcMonthly) }}</div></div>
+          <div class="col-6 col-md-4"><div class="text-muted small">CTC (Annual)</div><div class="fw-bold">{{ formatCurrency(s.ctcAnnual) }}</div></div>
+        </div>
+      </div>
+    </div>
+    <ng-template #noSalary>
+      <div class="card mb-3"><div class="card-body text-muted text-center py-4">No salary structure has been assigned yet.</div></div>
+    </ng-template>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-calendar-check me-1"></i>Leave Balance ({{ (profile.leaveBalances[0]?.year) || '' }})</div>
+      <div class="card-body p-3">
+        <div class="table-responsive" *ngIf="profile.leaveBalances?.length; else noLeaves">
+          <table class="table mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Leave Type</th><th class="text-end">Allocated</th><th class="text-end">Taken</th>
+                <th class="text-end">Pending</th><th class="text-end">Available</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let b of profile.leaveBalances">
+                <td>{{ b.leaveType }}</td>
+                <td class="text-end">{{ b.allocated }}</td>
+                <td class="text-end">{{ b.taken }}</td>
+                <td class="text-end">{{ b.pending }}</td>
+                <td class="text-end fw-semibold">{{ b.available }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noLeaves><div class="text-muted text-center py-4">No leave balance records for this year.</div></ng-template>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ CAREER (Education + Experience + Skills) ═════════════════════════════ -->
+  <div *ngIf="activeTab === 'career'">
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-lightbulb me-1"></i>Skills</div>
+      <div class="card-body row g-3">
+        <div class="col-12"><div class="text-muted small">Skills</div><div>{{ e.skills || '—' }}</div></div>
+        <div class="col-6 col-md-4"><div class="text-muted small">Primary Skill</div><div>{{ e.primarySkill || '—' }}</div></div>
+        <div class="col-6 col-md-4"><div class="text-muted small">Years of Experience</div><div>{{ e.primarySkillYears ?? '—' }}</div></div>
+        <div class="col-6 col-md-4"><div class="text-muted small">Languages</div><div>{{ e.languages || '—' }}</div></div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-graduation-cap me-1"></i>Education</div>
+      <div class="card-body">
+        <div *ngIf="!profile.educations?.length" class="text-muted text-center py-3">No education records.</div>
+        <div *ngFor="let edu of profile.educations; let last = last" [class.mb-3]="!last" [class.pb-3]="!last" [class.border-bottom]="!last">
+          <div class="fw-semibold">{{ edu.degree }} — {{ edu.fieldOfStudy }}</div>
+          <div class="text-muted small">{{ edu.institution }} &middot; {{ edu.fromYear }}–{{ edu.toYear || 'Present' }}<span *ngIf="edu.grade"> &middot; Grade: {{ edu.grade }}</span></div>
+          <div class="small mt-1" *ngIf="edu.description">{{ edu.description }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="fas fa-building me-1"></i>Work Experience</div>
+      <div class="card-body">
+        <div *ngIf="!profile.experiences?.length" class="text-muted text-center py-3">No experience records.</div>
+        <div *ngFor="let exp of profile.experiences; let last = last" [class.mb-3]="!last" [class.pb-3]="!last" [class.border-bottom]="!last">
+          <div class="fw-semibold">{{ exp.designation }} — {{ exp.companyName }}</div>
+          <div class="text-muted small">
+            {{ formatDate(exp.fromDate) }} – {{ exp.isCurrent ? 'Present' : formatDate(exp.toDate) }}
+            <span *ngIf="exp.location"> &middot; {{ exp.location }}</span>
+          </div>
+          <div class="small mt-1" *ngIf="exp.description">{{ exp.description }}</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ DOCUMENTS ═════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'documents'">
+    <div class="card">
+      <div class="card-header fw-semibold"><i class="fas fa-file-alt me-1"></i>Documents</div>
+      <div class="card-body p-3">
+        <div *ngIf="!profile.documents?.length" class="text-muted text-center py-4">No documents on file.</div>
+        <div class="table-responsive" *ngIf="profile.documents?.length">
+          <table class="table mb-0 align-middle">
+            <thead class="table-light">
+              <tr><th>Type</th><th>Number / Label</th><th>Reference</th><th>Notes</th><th class="text-end">File</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let doc of profile.documents">
+                <td>{{ doc.documentType }}</td>
+                <td>{{ doc.fileName || '—' }}</td>
+                <td>
+                  <a *ngIf="doc.filePath" [href]="doc.filePath" target="_blank" rel="noopener">{{ doc.filePath }}</a>
+                  <span *ngIf="!doc.filePath" class="text-muted">—</span>
+                </td>
+                <td>{{ doc.notes || '—' }}</td>
+                <td class="text-end">
+                  <button *ngIf="doc.hasFile" type="button" class="btn btn-sm btn-outline-primary" (click)="viewFile(doc)">
+                    <i class="fas fa-eye me-1"></i>View
+                  </button>
+                  <span *ngIf="!doc.hasFile" class="text-muted small">No file</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ASSETS ════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'assets'">
+    <div class="card">
+      <div class="card-header fw-semibold"><i class="fas fa-laptop me-1"></i>Assigned Assets</div>
+      <div class="card-body p-3">
+        <div *ngIf="!profile.assignedAssets?.length" class="text-muted text-center py-4">No assets currently assigned.</div>
+        <div class="table-responsive" *ngIf="profile.assignedAssets?.length">
+          <table class="table mb-0 align-middle">
+            <thead class="table-light">
+              <tr><th>Asset</th><th>Code</th><th>Category</th><th>Serial No.</th><th>Assigned Date</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let a of profile.assignedAssets">
+                <td>{{ a.name }} <span class="text-muted small" *ngIf="a.brand || a.model">({{ a.brand }} {{ a.model }})</span></td>
+                <td><span class="badge bg-light text-dark font-monospace border">{{ a.assetCode }}</span></td>
+                <td>{{ a.category }}</td>
+                <td>{{ a.serialNumber || '—' }}</td>
+                <td>{{ formatDate(a.assignedDate) }}</td>
+                <td><span class="badge rounded-pill" [ngClass]="statusClass(a.status)">{{ a.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

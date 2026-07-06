@@ -1,0 +1,137 @@
+<div>
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <h2 class="fs-4 fw-bold mb-0">Performance</h2>
+      <p class="text-muted mb-0">Goals, appraisals and reviews</p>
+    </div>
+    <button class="btn btn-primary" (click)="openGoalForm()">
+      <i class="fas fa-plus"></i> Add Goal
+    </button>
+  </div>
+
+  <!-- Tabs -->
+  <ul class="nav nav-pills mb-3">
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="tab === 'goals'" (click)="tab = 'goals'">My Goals</button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="tab === 'appraisal'" (click)="tab = 'appraisal'; loadAppraisal()">Appraisal</button>
+    </li>
+  </ul>
+
+  <!-- Goals Tab -->
+  <div *ngIf="tab === 'goals'">
+    <div class="row g-3">
+      <div class="col" *ngFor="let g of goals">
+        <div class="card card-body">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <div class="fw-bold">{{ g.title }}</div>
+            <span class="badge" [ngClass]="goalStatusClass(g.status)">{{ g.status }}</span>
+          </div>
+          <div class="text-muted small mb-2">{{ g.category }}</div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="progress" style="height:8px;flex:1">
+              <div class="progress-bar" [style.width.%]="g.progressPercent"></div>
+            </div>
+            <span class="fw-bold small" style="min-width:36px;text-align:right">{{ g.progressPercent }}%</span>
+          </div>
+          <div class="d-flex justify-content-between text-muted small">
+            <span>{{ g.startDate | date:'dd MMM' }} — {{ g.dueDate | date:'dd MMM yyyy' }}</span>
+            <span>Wt: {{ g.weightage }}%</span>
+          </div>
+          <div class="mt-2" *ngIf="g.status !== 'Completed' && g.status !== 'Cancelled'">
+            <input type="range" min="0" max="100" step="5" [(ngModel)]="g.progressPercent"
+                   class="form-range" (change)="updateProgress(g)">
+          </div>
+        </div>
+      </div>
+      <div *ngIf="goals.length === 0" class="text-muted text-center py-5">No goals set yet. Add your first goal!</div>
+    </div>
+  </div>
+
+  <!-- Appraisal Tab -->
+  <div *ngIf="tab === 'appraisal'">
+    <div *ngIf="appraisal" class="card" style="max-width:640px">
+      <div class="card-body">
+        <div class="d-flex py-2 border-bottom">
+          <div class="text-muted" style="width:160px">Cycle</div>
+          <div class="flex-grow-1">{{ appraisal.cycleName || appraisal.year + ' ' + appraisal.period }}</div>
+        </div>
+        <div class="d-flex py-2 border-bottom">
+          <div class="text-muted" style="width:160px">Status</div>
+          <div class="flex-grow-1"><span class="badge bg-primary-subtle text-primary">{{ appraisal.status }}</span></div>
+        </div>
+        <div *ngIf="appraisal.status === 'InProgress' || appraisal.status === 'Draft'" class="mt-4 pt-4 border-top">
+          <h6>Self Appraisal</h6>
+          <div class="mb-3">
+            <label class="form-label">Self Rating</label>
+            <select class="form-select" [(ngModel)]="selfRating">
+              <option value="">Select</option>
+              <option>Poor</option><option>BelowAverage</option>
+              <option>Average</option><option>Good</option><option>Excellent</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Comments</label>
+            <textarea class="form-control" rows="4" [(ngModel)]="selfComments"
+                      placeholder="Describe your achievements, challenges and learnings..."></textarea>
+          </div>
+          <button class="btn btn-primary" (click)="submitSelfAppraisal()">Submit Self Appraisal</button>
+        </div>
+        <div *ngIf="appraisal.status === 'Reviewed'" class="review-result">
+          <div class="d-flex py-2 border-bottom"><div class="text-muted" style="width:160px">Self Rating</div><div class="flex-grow-1">{{ appraisal.selfRating }}</div></div>
+          <div class="d-flex py-2 border-bottom"><div class="text-muted" style="width:160px">Manager Rating</div><div class="flex-grow-1">{{ appraisal.managerRating }}</div></div>
+          <div class="d-flex py-2 border-bottom"><div class="text-muted" style="width:160px">Final Rating</div><div class="flex-grow-1 fw-bold">{{ appraisal.finalRating }}</div></div>
+          <div class="d-flex py-2 border-bottom" *ngIf="appraisal.incrementPercent"><div class="text-muted" style="width:160px">Hike</div><div class="flex-grow-1 text-success fw-bold">{{ appraisal.incrementPercent }}%</div></div>
+          <div class="d-flex py-2 border-bottom" *ngIf="appraisal.managerComments"><div class="text-muted" style="width:160px">Manager Comments</div><div class="flex-grow-1">{{ appraisal.managerComments }}</div></div>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="!appraisal" class="text-muted text-center py-5">No appraisal cycle found for current period.</div>
+  </div>
+
+  <!-- Goal Form Modal -->
+  <div class="modal-overlay" *ngIf="showGoalForm" (click)="showGoalForm = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <h5>Add Performance Goal</h5>
+      <div class="mb-3">
+        <label class="form-label">Title *</label>
+        <input class="form-control" [(ngModel)]="goalForm.title" placeholder="Goal title">
+      </div>
+      <div class="row">
+        <div class="col-6 mb-3">
+          <label class="form-label">Category</label>
+          <select class="form-select" [(ngModel)]="goalForm.category">
+            <option>Individual</option><option>Team</option><option>Company</option><option>Learning</option>
+          </select>
+        </div>
+        <div class="col-6 mb-3">
+          <label class="form-label">Weightage (%)</label>
+          <input type="number" class="form-control" [(ngModel)]="goalForm.weightage" min="1" max="100">
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-6 mb-3">
+          <label class="form-label">Start Date *</label>
+          <input type="date" class="form-control" [(ngModel)]="goalForm.startDate">
+        </div>
+        <div class="col-6 mb-3">
+          <label class="form-label">Due Date *</label>
+          <input type="date" class="form-control" [(ngModel)]="goalForm.dueDate">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">KPI / Target</label>
+        <input class="form-control" [(ngModel)]="goalForm.kpi" placeholder="e.g. Complete 5 projects">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" rows="2" [(ngModel)]="goalForm.description"></textarea>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button class="btn btn-secondary" (click)="showGoalForm = false">Cancel</button>
+        <button class="btn btn-primary" (click)="saveGoal()" [disabled]="!goalForm.title || !goalForm.dueDate">Save</button>
+      </div>
+    </div>
+  </div>
+</div>

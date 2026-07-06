@@ -1,0 +1,791 @@
+
+
+  <!-- Main content -->
+  <main>
+
+    <!-- Header row -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+      <div>
+        <h4 class="fs-4 fw-bold mb-0">{{ currentCategory?.label }}</h4>
+        <p class="text-muted small mb-0">{{ monthLabel }} {{ selectedYear }}</p>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <!-- Month filter -->
+        <select class="form-select form-select-sm" style="width:auto" *ngIf="showMonthFilter"
+                [(ngModel)]="selectedMonth" (change)="onFilterChange()">
+          <option *ngFor="let m of months" [value]="m.v">{{ m.l }}</option>
+        </select>
+        <!-- Year filter -->
+        <select class="form-select form-select-sm" style="width:auto" *ngIf="showYearFilter"
+                [(ngModel)]="selectedYear" (change)="onFilterChange()">
+          <option *ngFor="let y of years" [value]="y">{{ y }}</option>
+        </select>
+        <!-- Export -->
+        <button class="btn btn-primary btn-sm" *ngIf="allRows.length > 0 && !loading" (click)="exportCSV()">
+          <i class="fas fa-download me-1"></i> Export CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub-report tabs -->
+    <ul class="nav nav-pills mb-3" *ngIf="currentSubReports.length > 1">
+      <li class="nav-item" *ngFor="let r of currentSubReports">
+        <button type="button" class="nav-link" [class.active]="activeReport === r.key" (click)="selectReport(r.key)">
+          {{ r.label }}
+        </button>
+      </li>
+    </ul>
+
+    <!-- ══════════════════════════════════════════════
+         LOADING SKELETON
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="loading">
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3" *ngFor="let i of [1,2,3,4]">
+          <div class="card placeholder-glow">
+            <div class="card-body py-3">
+              <span class="placeholder col-6 mb-2 d-block"></span>
+              <span class="placeholder col-4" style="height:28px"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card placeholder-glow">
+        <div class="card-body">
+          <span class="placeholder col-3 mb-3 d-block"></span>
+          <span class="placeholder col-12 mb-2 d-block" *ngFor="let i of [1,2,3,4,5,6,7]"></span>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         ERROR STATE
+    ══════════════════════════════════ -->
+    <div class="text-center py-5" *ngIf="!loading && errorMessage">
+      <i class="fas fa-exclamation-triangle fs-1 text-warning mb-3 d-block"></i>
+      <div class="fw-semibold text-muted mb-1">Couldn't load this report</div>
+      <div class="text-muted small">{{ errorMessage }}</div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         ATTENDANCE SUMMARY
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'attendance-summary'">
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3">
+          <div class="card border-start border-4 border-primary h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Working Days</div>
+              <div class="fs-4 fw-bold">{{ reportData.workingDays }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card border-start border-4 border-success h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Avg Present %</div>
+              <div class="fs-4 fw-bold">{{ reportData.avgAttendancePercent | number:'1.1-1' }}%</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card border-start border-4 border-warning h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Avg WFH Days</div>
+              <div class="fs-4 fw-bold">{{ avgWfhDays | number:'1.1-1' }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card border-start border-4 border-danger h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Avg Worked Hours</div>
+              <div class="fs-4 fw-bold">{{ avgWorkedHoursAcrossEmployees | number:'1.1-1' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Employee Attendance — {{ monthLabel }} {{ selectedYear }}</span>
+          <span class="badge bg-secondary-subtle text-secondary">{{ totalRows }} employees</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Present</th>
+                  <th class="text-uppercase small text-muted fw-bold">Absent</th>
+                  <th class="text-uppercase small text-muted fw-bold">WFH</th>
+                  <th class="text-uppercase small text-muted fw-bold">Half Day</th>
+                  <th class="text-uppercase small text-muted fw-bold">Leave</th>
+                  <th class="text-uppercase small text-muted fw-bold">Holiday</th>
+                  <th class="text-uppercase small text-muted fw-bold">Worked Hrs</th>
+                  <th class="text-uppercase small text-muted fw-bold">Avg Hrs</th>
+                  <th class="text-uppercase small text-muted fw-bold">Att %</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td><span class="badge rounded-pill bg-success-subtle text-success">{{ r.present }}</span></td>
+                  <td><span class="badge rounded-pill bg-danger-subtle text-danger">{{ r.absent }}</span></td>
+                  <td>{{ r.wfh }}</td>
+                  <td>{{ r.halfDay }}</td>
+                  <td>{{ r.leave }}</td>
+                  <td>{{ r.holiday }}</td>
+                  <td>{{ r.totalWorkedHours | number:'1.1-1' }}</td>
+                  <td>{{ r.avgWorkedHours | number:'1.1-1' }}</td>
+                  <td>
+                    <span class="badge rounded-pill"
+                          [class.bg-success-subtle]="r.attendancePercent >= 85" [class.text-success]="r.attendancePercent >= 85"
+                          [class.bg-warning-subtle]="r.attendancePercent >= 70 && r.attendancePercent < 85" [class.text-warning]="r.attendancePercent >= 70 && r.attendancePercent < 85"
+                          [class.bg-danger-subtle]="r.attendancePercent < 70" [class.text-danger]="r.attendancePercent < 70">
+                      {{ r.attendancePercent | number:'1.0-0' }}%
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         LATE ARRIVALS
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'late-arrivals'">
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-4">
+          <div class="card border-start border-4 border-danger h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Total Incidents</div>
+              <div class="fs-4 fw-bold">{{ reportData.totalLateArrivals }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="card border-start border-4 border-warning h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Affected Employees</div>
+              <div class="fs-4 fw-bold">{{ affectedEmployeeCount }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="card border-start border-4 border-primary h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Avg Late (mins)</div>
+              <div class="fs-4 fw-bold">{{ avgLateMinutes | number:'1.0-0' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Late Arrivals — {{ monthLabel }} {{ selectedYear }}</span>
+          <span class="badge bg-danger-subtle text-danger">{{ totalRows }} incidents</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Date</th>
+                  <th class="text-uppercase small text-muted fw-bold">Shift Start</th>
+                  <th class="text-uppercase small text-muted fw-bold">Check-In</th>
+                  <th class="text-uppercase small text-muted fw-bold">Late By</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>{{ r.attendanceDate | date:'dd MMM yyyy' }}</td>
+                  <td class="text-muted small">{{ r.shiftStart }}</td>
+                  <td>{{ r.checkIn }}</td>
+                  <td>
+                    <span class="badge rounded-pill"
+                          [class.bg-warning-subtle]="r.lateByMinutes <= 30" [class.text-warning]="r.lateByMinutes <= 30"
+                          [class.bg-danger-subtle]="r.lateByMinutes > 30" [class.text-danger]="r.lateByMinutes > 30">
+                      {{ r.lateByMinutes }} min
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         EARLY EXITS
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'early-exits'">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Early Exits — {{ monthLabel }} {{ selectedYear }}</span>
+          <span class="badge bg-warning-subtle text-warning">{{ totalRows }} incidents</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Date</th>
+                  <th class="text-uppercase small text-muted fw-bold">Shift End</th>
+                  <th class="text-uppercase small text-muted fw-bold">Check-Out</th>
+                  <th class="text-uppercase small text-muted fw-bold">Early By</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>{{ r.attendanceDate | date:'dd MMM yyyy' }}</td>
+                  <td class="text-muted small">{{ r.shiftEnd }}</td>
+                  <td>{{ r.checkOut }}</td>
+                  <td><span class="badge rounded-pill bg-warning-subtle text-warning">{{ r.earlyByMinutes }} min</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         OVERTIME
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'overtime'">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Overtime Report — {{ monthLabel }} {{ selectedYear }}</span>
+          <span class="badge bg-secondary-subtle text-secondary">{{ totalRows }} records</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Date</th>
+                  <th class="text-uppercase small text-muted fw-bold">Shift Hours</th>
+                  <th class="text-uppercase small text-muted fw-bold">Worked Hours</th>
+                  <th class="text-uppercase small text-muted fw-bold">Overtime Hrs</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>{{ r.attendanceDate | date:'dd MMM yyyy' }}</td>
+                  <td>{{ r.shiftHours | number:'1.1-1' }}</td>
+                  <td>{{ r.workedHours | number:'1.1-1' }}</td>
+                  <td><span class="badge rounded-pill bg-success-subtle text-success">{{ r.overtimeHours | number:'1.1-1' }} hrs</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         REGULARIZATION
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'regularization'">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Regularization Report — {{ monthLabel }} {{ selectedYear }}</span>
+          <span class="badge bg-secondary-subtle text-secondary">{{ totalRows }} requests</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Date</th>
+                  <th class="text-uppercase small text-muted fw-bold">Reason</th>
+                  <th class="text-uppercase small text-muted fw-bold">Status</th>
+                  <th class="text-uppercase small text-muted fw-bold">Applied On</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>{{ r.attendanceDate | date:'dd MMM yyyy' }}</td>
+                  <td>{{ r.reason }}</td>
+                  <td>
+                    <span class="badge rounded-pill"
+                      [class.bg-success-subtle]="r.status === 'Approved'" [class.text-success]="r.status === 'Approved'"
+                      [class.bg-warning-subtle]="r.status === 'Pending'" [class.text-warning]="r.status === 'Pending'"
+                      [class.bg-danger-subtle]="r.status === 'Rejected'" [class.text-danger]="r.status === 'Rejected'">
+                      {{ r.status }}
+                    </span>
+                  </td>
+                  <td class="text-muted small">{{ r.appliedOn | date:'dd MMM yyyy' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         ABSENTEEISM TREND
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'absenteeism-trend'">
+      <div class="card">
+        <div class="card-header bg-transparent">
+          <span class="fw-semibold">Absenteeism Trend — {{ selectedYear }}</span>
+        </div>
+        <ng-container *ngIf="reportData.departments?.length > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold text-start">Department</th>
+                  <th class="text-uppercase small text-muted fw-bold" *ngFor="let m of reportData.months">{{ m }}</th>
+                  <th class="text-uppercase small text-muted fw-bold">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let dept of reportData.departments">
+                  <td class="text-start fw-semibold">{{ dept.department }}</td>
+                  <!-- Heatmap cell: color encodes absence severity, kept literal so the
+                       meaning (green=none, red=high) stays consistent regardless of theme. -->
+                  <td *ngFor="let v of dept.monthlyAbsences">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded fw-semibold"
+                      style="width:32px;height:24px;font-size:12px;"
+                      [style.background]="v === 0 ? '#dcfce7' : v <= 3 ? '#fef9c3' : v <= 7 ? '#fde68a' : '#fecaca'"
+                      [style.color]="v === 0 ? '#166534' : v <= 3 ? '#854d0e' : '#991b1b'">
+                      {{ v }}
+                    </span>
+                  </td>
+                  <td class="fw-bold">{{ sumArray(dept.monthlyAbsences) }}</td>
+                </tr>
+              </tbody>
+              <tfoot class="table-light">
+                <tr>
+                  <td class="text-start fw-bold">Org Total</td>
+                  <td class="fw-bold" *ngFor="let v of reportData.orgTotals">{{ v }}</td>
+                  <td class="fw-bold">{{ sumArray(reportData.orgTotals) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         LEAVE SUMMARY
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'leave-summary'">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Leave Summary — {{ monthLabel }} {{ selectedYear }}</span>
+          <span class="badge bg-secondary-subtle text-secondary">{{ totalRows }} employees</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Leave Type</th>
+                  <th class="text-uppercase small text-muted fw-bold">Days Taken</th>
+                  <th class="text-uppercase small text-muted fw-bold">Total (All Types)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>
+                    <!-- leaveTypeColor() encodes leave category — kept as a literal color dot -->
+                    <span class="rounded-circle d-inline-block me-1" style="width:8px;height:8px" [style.background]="leaveTypeColor(r.leaveType)"></span>
+                    {{ r.leaveType }}
+                  </td>
+                  <td>{{ r.daysTaken }}</td>
+                  <td>{{ r.total }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         LEAVE BALANCE
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'leave-balance'">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Leave Balance — {{ selectedYear }}</span>
+          <span class="badge bg-secondary-subtle text-secondary">{{ totalRows }} employees</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Leave Type</th>
+                  <th class="text-uppercase small text-muted fw-bold">Allocated</th>
+                  <th class="text-uppercase small text-muted fw-bold">Taken</th>
+                  <th class="text-uppercase small text-muted fw-bold">Pending</th>
+                  <th class="text-uppercase small text-muted fw-bold">Available</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>
+                    <span class="rounded-circle d-inline-block me-1" style="width:8px;height:8px" [style.background]="leaveTypeColor(r.leaveType)"></span>
+                    {{ r.leaveType }}
+                  </td>
+                  <td>{{ r.allocated }}</td>
+                  <td>{{ r.taken }}</td>
+                  <td>{{ r.pending }}</td>
+                  <td>
+                    <span class="badge rounded-pill"
+                          [class.bg-success-subtle]="r.available > 5" [class.text-success]="r.available > 5"
+                          [class.bg-warning-subtle]="r.available > 0 && r.available <= 5" [class.text-warning]="r.available > 0 && r.available <= 5"
+                          [class.bg-danger-subtle]="r.available <= 0" [class.text-danger]="r.available <= 0">
+                      {{ r.available }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         PENDING LEAVE APPROVALS
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'pending-leaves'">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Pending Leave Approvals</span>
+          <span class="badge bg-warning-subtle text-warning">{{ totalRows }} pending</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Leave Type</th>
+                  <th class="text-uppercase small text-muted fw-bold">From</th>
+                  <th class="text-uppercase small text-muted fw-bold">To</th>
+                  <th class="text-uppercase small text-muted fw-bold">Days</th>
+                  <th class="text-uppercase small text-muted fw-bold">Applied On</th>
+                  <th class="text-uppercase small text-muted fw-bold">Aging</th>
+                  <th class="text-uppercase small text-muted fw-bold">Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>
+                    <span class="rounded-circle d-inline-block me-1" style="width:8px;height:8px" [style.background]="leaveTypeColor(r.leaveType)"></span>
+                    {{ r.leaveType }}
+                  </td>
+                  <td>{{ r.fromDate | date:'dd MMM' }}</td>
+                  <td>{{ r.toDate | date:'dd MMM' }}</td>
+                  <td class="fw-semibold">{{ r.days }}</td>
+                  <td class="text-muted small">{{ r.appliedOn }}</td>
+                  <td>
+                    <span class="badge rounded-pill" [ngClass]="agingClass(r.agingDays)">
+                      {{ r.agingDays }}d
+                    </span>
+                  </td>
+                  <td class="text-muted small">{{ r.reason }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         LEAVE TREND
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'leave-trend'">
+      <div class="card">
+        <div class="card-header bg-transparent">
+          <span class="fw-semibold">Leave Trend — {{ selectedYear }}</span>
+        </div>
+        <ng-container *ngIf="reportData.months?.length > 0; else emptyState">
+          <div class="card-body">
+            <!-- Type breakdown -->
+            <div class="d-flex flex-wrap gap-3 mb-3">
+              <div *ngFor="let t of reportData.typeBreakdown | keyvalue" class="d-flex align-items-center small">
+                <span class="rounded-circle d-inline-block me-1" style="width:8px;height:8px" [style.background]="leaveTypeColor(t.key)"></span>
+                {{ t.key }}: <strong class="ms-1">{{ t.value | number:'1.1-1' }}d</strong>
+              </div>
+            </div>
+            <!-- Bar chart -->
+            <div class="d-flex align-items-end gap-2 mb-3" style="height:160px">
+              <div class="d-flex flex-column align-items-center flex-fill" *ngFor="let m of reportData.months">
+                <div class="d-flex align-items-end bg-body-tertiary rounded" style="width:100%;height:120px">
+                  <div class="bg-primary rounded-top w-100" [style.height.%]="(m.totalDays / trendMax(reportData.months)) * 100"></div>
+                </div>
+                <div class="text-muted small mt-1">{{ m.month | slice:0:3 }}</div>
+                <div class="fw-semibold small">{{ m.totalDays }}</div>
+              </div>
+            </div>
+          </div>
+          <!-- Month breakdown table -->
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">Month</th>
+                  <th class="text-uppercase small text-muted fw-bold">Applied</th>
+                  <th class="text-uppercase small text-muted fw-bold">Approved</th>
+                  <th class="text-uppercase small text-muted fw-bold">Rejected</th>
+                  <th class="text-uppercase small text-muted fw-bold">Total Days (Approved)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let m of reportData.months">
+                  <td class="fw-semibold">{{ m.month }}</td>
+                  <td>{{ m.applied }}</td>
+                  <td><span class="badge rounded-pill bg-success-subtle text-success">{{ m.approved }}</span></td>
+                  <td>
+                    <span class="badge rounded-pill bg-danger-subtle text-danger" *ngIf="m.rejected > 0">{{ m.rejected }}</span>
+                    <span class="text-muted" *ngIf="m.rejected === 0">—</span>
+                  </td>
+                  <td>{{ m.totalDays }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         LOP REPORT
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'lop-report'">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">LOP Report — {{ selectedYear }} (full year)</span>
+          <span class="badge bg-danger-subtle text-danger">{{ totalRows }} affected</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Allocated (All Types)</th>
+                  <th class="text-uppercase small text-muted fw-bold">Taken (incl. Pending)</th>
+                  <th class="text-uppercase small text-muted fw-bold">LOP Days</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>{{ r.allocatedLeave }}</td>
+                  <td>{{ r.takenLeave }}</td>
+                  <td><span class="badge rounded-pill bg-danger-subtle text-danger">{{ r.lopDays }}</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         PAYROLL
+    ══════════════════════════════════ -->
+    <ng-container *ngIf="!loading && reportData && activeReport === 'payroll'">
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3">
+          <div class="card border-start border-4 border-primary h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Total Gross</div>
+              <div class="fs-4 fw-bold">₹{{ reportData.totalGross | number:'1.0-0' }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card border-start border-4 border-success h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Total Net</div>
+              <div class="fs-4 fw-bold">₹{{ reportData.totalNet | number:'1.0-0' }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card border-start border-4 border-danger h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Total Deductions</div>
+              <div class="fs-4 fw-bold">₹{{ reportData.totalDeductions | number:'1.0-0' }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card border-start border-4 border-warning h-100">
+            <div class="card-body py-2 px-3">
+              <div class="text-muted small">Employees Paid</div>
+              <div class="fs-4 fw-bold">{{ reportData.employeeCount }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between bg-transparent">
+          <span class="fw-semibold">Payroll Breakdown — {{ monthLabel }} {{ selectedYear }}</span>
+          <span class="badge bg-secondary-subtle text-secondary">{{ totalRows }} employees</span>
+        </div>
+        <ng-container *ngIf="totalRows > 0; else emptyState">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold">#</th>
+                  <th class="text-uppercase small text-muted fw-bold">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold">Code</th>
+                  <th class="text-uppercase small text-muted fw-bold">Dept</th>
+                  <th class="text-uppercase small text-muted fw-bold">Days Worked</th>
+                  <th class="text-uppercase small text-muted fw-bold">LOP Days</th>
+                  <th class="text-uppercase small text-muted fw-bold">Gross</th>
+                  <th class="text-uppercase small text-muted fw-bold">Deductions</th>
+                  <th class="text-uppercase small text-muted fw-bold">Net Pay</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of pagedRows; let i = index">
+                  <td class="text-muted small">{{ page * pageSize + i + 1 }}</td>
+                  <td class="fw-semibold">{{ r.employeeName }}</td>
+                  <td class="text-muted small">{{ r.employeeCode }}</td>
+                  <td>{{ r.department }}</td>
+                  <td>{{ r.daysWorked }}</td>
+                  <td>
+                    <span class="badge rounded-pill bg-danger-subtle text-danger" *ngIf="r.lopDays > 0">{{ r.lopDays }}</span>
+                    <span class="text-muted" *ngIf="r.lopDays === 0">—</span>
+                  </td>
+                  <td>₹{{ r.grossSalary | number:'1.0-0' }}</td>
+                  <td class="text-muted small">₹{{ r.totalDeductions | number:'1.0-0' }}</td>
+                  <td class="fw-semibold">₹{{ r.netSalary | number:'1.0-0' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════
+         PAGINATION BAR (shared)
+    ══════════════════════════════════ -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3" *ngIf="!loading && showPagination">
+      <span class="text-muted small">
+        Showing {{ page * pageSize + 1 }}–{{ min((page + 1) * pageSize, totalRows) }} of {{ totalRows }}
+      </span>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item" [class.disabled]="page === 0">
+            <button class="page-link" (click)="goPage(page - 1)"><i class="fas fa-chevron-left"></i></button>
+          </li>
+          <ng-container *ngFor="let p of pages; let idx = index">
+            <li class="page-item disabled" *ngIf="idx > 0 && p !== pages[idx - 1] + 1">
+              <span class="page-link">…</span>
+            </li>
+            <li class="page-item" [class.active]="p === page">
+              <button class="page-link" (click)="goPage(p)">{{ p + 1 }}</button>
+            </li>
+          </ng-container>
+          <li class="page-item" [class.disabled]="page === pages[pages.length - 1]">
+            <button class="page-link" (click)="goPage(page + 1)"><i class="fas fa-chevron-right"></i></button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         EMPTY STATE (shared template)
+    ══════════════════════════════════ -->
+    <ng-template #emptyState>
+      <div class="text-center py-5">
+        <i class="fas fa-inbox fs-1 text-muted mb-3 d-block"></i>
+        <div class="fw-semibold text-muted mb-1">No data found</div>
+        <div class="text-muted small">Try adjusting the filters or check back later.</div>
+      </div>
+    </ng-template>
+
+  </main>

@@ -1,0 +1,124 @@
+<div>
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <h2 class="fs-4 fw-bold mb-0">Timesheets</h2>
+      <p class="text-muted mb-0">Log and track work hours</p>
+    </div>
+    <button class="btn btn-primary" (click)="openForm()">
+      <i class="fas fa-plus"></i> Log Time
+    </button>
+  </div>
+
+  <!-- Week Summary Bar -->
+  <div class="card mb-3">
+    <div class="card-body d-flex align-items-center gap-3">
+      <button class="btn btn-sm btn-outline-secondary" (click)="prevWeek()">‹ Prev</button>
+      <span class="fw-semibold">{{ weekLabel }}</span>
+      <button class="btn btn-sm btn-outline-secondary" (click)="nextWeek()">Next ›</button>
+      <div class="ms-auto">
+        Total: <strong>{{ weekTotal | number:'1.1-1' }}h</strong> /
+        <span [class.text-danger]="weekTotal < 40">40h target</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day breakdown bar -->
+  <div class="row g-2 mb-3">
+    <div class="col" *ngFor="let d of weekDays">
+      <div class="card card-body text-center p-2">
+        <div class="text-muted small fw-semibold">{{ d.label }}</div>
+        <div class="progress" style="height:6px">
+          <div class="progress-bar" [class.bg-danger]="d.hours > 8" [class.bg-primary]="d.hours <= 8"
+               [style.width.%]="(d.hours / 10) * 100"></div>
+        </div>
+        <div class="fw-bold small">{{ d.hours | number:'1.0-1' }}h</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Entries Table -->
+  <div class="d-flex mb-3">
+    <input type="date" class="form-control" style="max-width:200px" [(ngModel)]="fromDate" (change)="load()">
+    <input type="date" class="form-control ms-2" style="max-width:200px" [(ngModel)]="toDate" (change)="load()">
+    <input class="form-control ms-2" style="max-width:200px" [(ngModel)]="projectFilter" placeholder="Filter by project" (input)="load()">
+  </div>
+
+  <div class="card">
+    <table class="table">
+      <thead class="table-light">
+        <tr><th>Date</th><th>Project</th><th>Task</th><th>Hours</th><th>Billable</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let e of paged">
+          <td>{{ e.entryDate | date:'EEE, dd MMM' }}</td>
+          <td><strong>{{ e.projectName }}</strong></td>
+          <td><span class="text-truncate d-inline-block" style="max-width:220px">{{ e.taskDescription }}</span></td>
+          <td><span class="badge bg-primary-subtle text-primary rounded-pill">{{ e.hoursLogged }}h</span></td>
+          <td>
+            <span *ngIf="e.isBillable" class="text-success">✓ Billable</span>
+            <span *ngIf="!e.isBillable" class="text-muted">Non-billable</span>
+          </td>
+          <td><span class="badge" [ngClass]="statusClass(e.status)">{{ e.status }}</span></td>
+          <td>
+            <button *ngIf="e.status === 'Draft'" class="btn btn-sm btn-outline-success me-1"
+                    (click)="submit(e.id)">Submit</button>
+            <button *ngIf="e.status === 'Draft'" class="btn btn-sm btn-outline-danger"
+                    (click)="deleteEntry(e.id)">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="entries.length === 0">
+          <td colspan="7" class="text-center text-muted py-4">No timesheet entries found</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <app-pagination-bar
+      [page]="page"
+      [pageSize]="pageSize"
+      [totalItems]="entries.length"
+      (pageChange)="page = $event">
+    </app-pagination-bar>
+  </div>
+
+  <!-- Log Time Modal -->
+  <div class="modal-overlay" *ngIf="showForm" (click)="showForm = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <h5>Log Work Time</h5>
+      <div class="mb-3">
+        <label class="form-label">Date *</label>
+        <input type="date" class="form-control" [(ngModel)]="form.entryDate">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Project *</label>
+        <input class="form-control" [(ngModel)]="form.projectName" list="projects-list" placeholder="Project name">
+        <datalist id="projects-list">
+          <option *ngFor="let p of recentProjects" [value]="p"></option>
+        </datalist>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Task Description *</label>
+        <textarea class="form-control" rows="2" [(ngModel)]="form.taskDescription"
+                  placeholder="What did you work on?"></textarea>
+      </div>
+      <div class="row">
+        <div class="col-6 mb-3">
+          <label class="form-label">Hours *</label>
+          <input type="number" class="form-control" [(ngModel)]="form.hoursLogged" min="0.5" max="24" step="0.5">
+        </div>
+        <div class="col-6 mb-3 d-flex align-items-end">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="form.isBillable" id="billable">
+            <label class="form-check-label" for="billable">Billable</label>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button class="btn btn-secondary" (click)="showForm = false">Cancel</button>
+        <button class="btn btn-primary" (click)="save()"
+                [disabled]="!form.projectName || !form.taskDescription || !form.hoursLogged">Save</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,129 @@
+{
+  "template": "app",
+  "imports": {
+    "Volo.Abp.LeptonXTheme": {
+      "version": "5.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"      
+    },
+    "Volo.Abp.TextTemplateManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.LanguageManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.OpenIddict.Pro": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.Gdpr": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.AuditLogging.Pro": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Saas": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.Identity.Pro": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.Account.Pro": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.PermissionManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/17/2026 05:58:58 +00:00"
+    }
+  },
+  "folders": {
+    "items": {
+      "src": {},
+      "test": {}
+    }
+  },
+  "packages": {
+    "Ariel.HR.Application": {
+      "path": "src/Ariel.HR.Application/Ariel.HR.Application.abppkg",
+      "folder": "src"
+    },
+    "Ariel.HR.Application.Tests": {
+      "path": "test/Ariel.HR.Application.Tests/Ariel.HR.Application.Tests.abppkg",
+      "folder": "test"
+    },
+    "Ariel.HR.Domain.Shared": {
+      "path": "src/Ariel.HR.Domain.Shared/Ariel.HR.Domain.Shared.abppkg",
+      "folder": "src"
+    },
+    "Ariel.HR.Application.Contracts": {
+      "path": "src/Ariel.HR.Application.Contracts/Ariel.HR.Application.Contracts.abppkg",
+      "folder": "src"
+    },
+    "Ariel.HR.HttpApi": {
+      "path": "src/Ariel.HR.HttpApi/Ariel.HR.HttpApi.abppkg",
+      "folder": "src"
+    },
+    "Ariel.HR.HttpApi.Client": {
+      "path": "src/Ariel.HR.HttpApi.Client/Ariel.HR.HttpApi.Client.abppkg",
+      "folder": "src"
+    },
+    "Ariel.HR.EntityFrameworkCore.Tests": {
+      "path": "test/Ariel.HR.EntityFrameworkCore.Tests/Ariel.HR.EntityFrameworkCore.Tests.abppkg",
+      "folder": "test"
+    },
+    "Ariel.HR.EntityFrameworkCore": {
+      "path": "src/Ariel.HR.EntityFrameworkCore/Ariel.HR.EntityFrameworkCore.abppkg",
+      "folder": "src"
+    },
+    "Ariel.HR.TestBase": {
+      "path": "test/Ariel.HR.TestBase/Ariel.HR.TestBase.abppkg",
+      "folder": "test"
+    },
+    "Ariel.HR.Domain.Tests": {
+      "path": "test/Ariel.HR.Domain.Tests/Ariel.HR.Domain.Tests.abppkg",
+      "folder": "test"
+    },
+    "Ariel.HR.HttpApi.Client.ConsoleTestApp": {
+      "path": "test/Ariel.HR.HttpApi.Client.ConsoleTestApp/Ariel.HR.HttpApi.Client.ConsoleTestApp.abppkg",
+      "folder": "test"
+    },
+    "Ariel.HR.DbMigrator": {
+      "path": "src/Ariel.HR.DbMigrator/Ariel.HR.DbMigrator.abppkg",
+      "folder": "src"
+    },
+    "Ariel.HR.HttpApi.Host": {
+      "path": "src/Ariel.HR.HttpApi.Host/Ariel.HR.HttpApi.Host.abppkg",
+      "folder": "src"
+    },
+    "Ariel.HR.Domain": {
+      "path": "src/Ariel.HR.Domain/Ariel.HR.Domain.abppkg",
+      "folder": "src"
+    }
+  }
+}

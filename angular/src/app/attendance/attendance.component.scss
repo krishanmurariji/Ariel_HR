@@ -1,0 +1,166 @@
+// ── Theme note ────────────────────────────────────────────────────────────
+// No hardcoded hex colors here. Every color below reads a Bootstrap CSS
+// variable (--bs-*), so this file needs zero changes when the app toggles
+// [data-bs-theme="dark"] — Bootstrap swaps the variable values for us.
+// Toasts and modals were moved to native Bootstrap markup (.toast, .modal)
+// in the template, so their CSS is no longer needed here at all.
+
+$radius: 12px;
+$radius-sm: 8px;
+
+// ── Calendar Card ──────────────────────────────────────────────────────────
+.calendar-card {
+  overflow: hidden;
+}
+
+.cal-header {
+  gap: 20px;
+}
+
+.nav-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.month-label {
+  min-width: 200px;
+  text-align: center;
+}
+
+.legend-bar {
+  font-size: 12px;
+}
+
+.ldot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.ldot-halfday {
+  background: linear-gradient(135deg, var(--bs-success-bg-subtle) 50%, var(--bs-danger-bg-subtle) 50%);
+}
+
+.cal-loading {
+  font-size: 14px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.week-header {
+  letter-spacing: .05em;
+  padding: 6px 0;
+}
+
+// ── Day Cells ──────────────────────────────────────────────────────────────
+.day-cell {
+  border-radius: $radius-sm;
+  min-height: 72px;
+  padding: 6px 8px;
+  cursor: default;
+  transition: box-shadow .15s;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: visible;
+
+  &.clickable {
+    cursor: pointer;
+    &:hover {
+      box-shadow: 0 0 0 2px var(--bs-primary);
+      z-index: 2;
+      .cell-tooltip { display: flex; }
+    }
+  }
+  &:not(.clickable):hover .cell-tooltip { display: flex; }
+
+  &.other-month { opacity: .2; cursor: default; pointer-events: none; }
+
+  &.today {
+    box-shadow: 0 0 0 2.5px var(--bs-primary) inset;
+    .day-num { color: var(--bs-primary); }
+  }
+}
+
+.day-num { font-size: 13px; line-height: 1.2; }
+.reg-badge { font-size: 9px; line-height: 1; }
+
+.cell-label {
+  font-size: 10px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.holiday-text { color: var(--bs-warning-text-emphasis); font-weight: 600; }
+.leave-text { color: var(--bs-primary-text-emphasis); font-weight: 600; }
+.off-text { color: var(--bs-secondary-color); }
+.partial-text { color: var(--bs-success-text-emphasis); font-weight: 600; }
+.time-mini { font-size: 10px; color: var(--bs-secondary-color); }
+.blink { animation: blink 1.5s ease-in-out infinite; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+// ── Status Colors (theme-aware via Bootstrap subtle/emphasis vars) ─────────
+.status-present  { background: var(--bs-success-bg-subtle); .day-num { color: var(--bs-success-text-emphasis); } }
+.status-partial  { background: var(--bs-success-border-subtle); .day-num { color: var(--bs-success-text-emphasis); } }
+.status-absent   { background: var(--bs-danger-bg-subtle); .day-num { color: var(--bs-danger-text-emphasis); } }
+.status-leave    { background: var(--bs-primary-bg-subtle); .day-num { color: var(--bs-primary-text-emphasis); } }
+.status-holiday  { background: var(--bs-warning-bg-subtle); .day-num { color: var(--bs-warning-text-emphasis); } }
+.status-halfday  { background: linear-gradient(135deg, var(--bs-success-bg-subtle) 50%, var(--bs-danger-bg-subtle) 50%); }
+.status-wfh      { background: var(--bs-info-bg-subtle); .day-num { color: var(--bs-info-text-emphasis); } }
+.status-off      { background: var(--bs-secondary-bg-subtle); .day-num { color: var(--bs-secondary-color); } cursor: default !important; }
+.status-future   { background: var(--bs-tertiary-bg); .day-num { color: var(--bs-tertiary-color); } cursor: default !important; }
+.status-blank    { background: transparent; cursor: default !important; }
+
+// ── Hover Tooltip ────────────────────────────────────────────────────────
+// Background/foreground intentionally invert against body-bg so contrast
+// stays correct in both light and dark mode without a media query.
+.cell-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--bs-emphasis-color);
+  color: var(--bs-body-bg);
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-width: 190px;
+  z-index: 100;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--bs-emphasis-color);
+  }
+}
+.tt-title {
+  font-size: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, .15);
+  padding-bottom: 4px;
+}
+.tt-row { font-size: 11px; }
+.tt-icon { width: 12px; font-size: 10px; }
+.holiday-icon { color: var(--bs-warning); }
+.leave-icon { color: var(--bs-primary); }
+.tt-hint {
+  font-size: 10px;
+  opacity: .75;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, .15);
+  padding-top: 4px;
+}

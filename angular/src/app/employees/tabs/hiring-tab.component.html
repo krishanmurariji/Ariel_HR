@@ -1,0 +1,280 @@
+<div class="row g-3">
+
+  <!-- ── Job Opening ─────────────────────────────────────────────────────── -->
+  <div class="col-12 col-md-6">
+    <label class="form-label fw-semibold">Job Opening</label>
+    <select class="form-select" [(ngModel)]="form.jobOpeningId" name="jobOpeningId"
+            (ngModelChange)="onJobOpeningChange()">
+      <option value="">-- None / Direct Application --</option>
+      <!-- Open job openings: selectable -->
+      <option *ngFor="let j of jobOpenings" [value]="j.id">
+        {{ j.title }}<ng-container *ngIf="j.jobCode"> ({{ j.jobCode }})</ng-container>
+      </option>
+      <!-- Candidate's currently-assigned opening if it is now Closed/OnHold: shown but disabled -->
+      <ng-container *ngIf="assignedClosedOpening">
+        <option [value]="assignedClosedOpening.id" disabled>
+          {{ assignedClosedOpening.title }}
+          <ng-container *ngIf="assignedClosedOpening.jobCode"> ({{ assignedClosedOpening.jobCode }})</ng-container>
+          — {{ assignedClosedOpening.status }}
+        </option>
+      </ng-container>
+    </select>
+  </div>
+
+  <!-- ── Interview Stage ────────────────────────────────────────────────── -->
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Interview Stage</label>
+    <select class="form-select" [(ngModel)]="form.interviewStage" name="interviewStage">
+      <option *ngFor="let s of candidateStageOptions" [value]="s.value">{{ s.label }}</option>
+    </select>
+  </div>
+
+  <!-- ── Source ─────────────────────────────────────────────────────────── -->
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Source</label>
+    <select class="form-select" [(ngModel)]="form.source" name="source">
+      <option value="LinkedIn">LinkedIn</option>
+      <option value="Naukri">Naukri</option>
+      <option value="Indeed">Indeed</option>
+      <option value="Referral">Referral</option>
+      <option value="Direct">Direct / Walk-in</option>
+      <option value="Other">Other</option>
+    </select>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4" *ngIf="form.source === 'Referral'">
+    <label class="form-label fw-semibold">Referred By</label>
+    <input type="text" class="form-control" [(ngModel)]="form.referralName" name="referralName"
+           placeholder="e.g. Priya Mehta (Engineering team)"
+           [class.is-invalid]="(submitted && !form.referralName?.trim()) || !!fieldErrors['referralName']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['referralName']">{{ fieldErrors['referralName'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Application Date</label>
+    <input type="date" class="form-control" [(ngModel)]="form.profileCreationDate" name="profileCreationDate"
+           [max]="today"
+           [class.is-invalid]="!!fieldErrors['profileCreationDate']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['profileCreationDate']">{{ fieldErrors['profileCreationDate'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Work Location Type</label>
+    <select class="form-select" [(ngModel)]="form.workLocationType" name="workLocationType">
+      <option value="">-- Select --</option>
+      <option value="Office">Office</option>
+      <option value="Remote">Remote</option>
+      <option value="Hybrid">Hybrid</option>
+    </select>
+  </div>
+
+  <div class="col-12"><hr class="my-1"></div>
+
+  <!-- ── Experience & CTC ───────────────────────────────────────────────── -->
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Current Company</label>
+    <input type="text" class="form-control" [(ngModel)]="form.currentCompany" name="currentCompany"
+           placeholder="e.g. Infosys Ltd.">
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Total Experience (Years)</label>
+    <input type="number" class="form-control" [(ngModel)]="form.totalExperienceYears" name="totalExperienceYears"
+           min="0" step="0.5" placeholder="e.g. 5"
+           [class.is-invalid]="!!fieldErrors['totalExperienceYears']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['totalExperienceYears']">{{ fieldErrors['totalExperienceYears'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Previous Notice Period (Days)</label>
+    <input type="number" class="form-control" [(ngModel)]="form.previousNoticePeriodDays" name="previousNoticePeriodDays"
+           min="0" placeholder="e.g. 60"
+           [class.is-invalid]="!!fieldErrors['previousNoticePeriodDays']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['previousNoticePeriodDays']">{{ fieldErrors['previousNoticePeriodDays'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Current CTC</label>
+    <div class="input-group">
+      <span class="input-group-text">&#8377;</span>
+      <input type="number" class="form-control" [(ngModel)]="form.currentCtc" name="currentCtc" min="0">
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Expected CTC</label>
+    <div class="input-group">
+      <span class="input-group-text">&#8377;</span>
+      <input type="number" class="form-control" [(ngModel)]="form.expectedCtc" name="expectedCtc" min="0">
+    </div>
+  </div>
+
+  <ng-container *ngIf="isOfferedOrLater()">
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Offered CTC</label>
+      <div class="input-group">
+        <span class="input-group-text">&#8377;</span>
+        <input type="number" class="form-control" [(ngModel)]="form.offeredCtc" name="offeredCtc" min="0">
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Offer Date</label>
+      <input type="date" class="form-control" [(ngModel)]="form.offerDate" name="offerDate">
+    </div>
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Expected Joining Date <span class="text-danger">*</span></label>
+      <input type="date" class="form-control" [(ngModel)]="form.expectedJoiningDate" name="expectedJoiningDate"
+             [class.is-invalid]="(submitted && !form.expectedJoiningDate) || !!fieldErrors['expectedJoiningDate']">
+      <div class="invalid-feedback" *ngIf="fieldErrors['expectedJoiningDate']">{{ fieldErrors['expectedJoiningDate'] }}</div>
+      <div class="form-text text-muted" *ngIf="!fieldErrors['expectedJoiningDate']">Cannot be before the offer date</div>
+    </div>
+  </ng-container>
+
+  <div class="col-12">
+    <label class="form-label fw-semibold">Resume URL</label>
+    <input type="url" class="form-control" [(ngModel)]="form.resumeUrl" name="resumeUrl"
+           placeholder="e.g. https://drive.google.com/file/d/xxxxx/view"
+           [class.is-invalid]="!!fieldErrors['resumeUrl']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['resumeUrl']">{{ fieldErrors['resumeUrl'] }}</div>
+  </div>
+
+  <div class="col-12">
+    <label class="form-label fw-semibold">Interview Notes</label>
+    <textarea class="form-control" [(ngModel)]="form.interviewNotes" name="interviewNotes"
+              rows="3" placeholder="Observations, feedback from interviews..."></textarea>
+  </div>
+
+  <div class="col-12" *ngIf="isRejectedOrWithdrawn()">
+    <label class="form-label fw-semibold">Rejection / Withdrawal Reason</label>
+    <textarea class="form-control" [(ngModel)]="form.rejectionReason" name="rejectionReason"
+              rows="2" placeholder="Reason for rejection or withdrawal..."></textarea>
+  </div>
+
+  <!-- ══ CREATE AS EMPLOYEE SECTION ══════════════════════════════════════ -->
+  <div class="col-12 mt-3" *ngIf="!disableCreateAsEmployee">
+    <div class="form-check form-switch" >
+      <input class="form-check-input" type="checkbox" id="createAsEmployee"
+             [(ngModel)]="form.createAsEmployee" name="createAsEmployee">
+      <label class="form-check-label fw-semibold text-primary" for="createAsEmployee">
+        <i class="fas fa-user-plus me-1"></i>Create as Employee
+      </label>
+    </div>
+    <div class="form-text text-muted">
+      Check this to convert this candidate into a full employee record and create their login account.
+    </div>
+  </div>
+
+  <ng-container *ngIf="form.createAsEmployee">
+    <div class="col-12">
+      <div class="alert alert-info py-2 small mb-0">
+        <i class="fas fa-info-circle me-1"></i>
+        Employment details below are pre-filled from the selected job opening where available.
+        Fill in any missing required fields (<span class="text-danger">*</span>).
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Employee Code <span class="text-danger">*</span></label>
+      <input type="text" class="form-control" [(ngModel)]="form.employeeCode" name="employeeCode"
+             placeholder="e.g. EMP-2024-050"
+             [class.is-invalid]="(submitted && !form.employeeCode?.trim()) || !!fieldErrors['employeeCode']">
+      <div class="invalid-feedback" *ngIf="fieldErrors['employeeCode']">{{ fieldErrors['employeeCode'] }}</div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Date of Joining <span class="text-danger">*</span></label>
+      <input type="date" class="form-control" [(ngModel)]="form.dateOfJoining" name="dateOfJoining"
+             [class.is-invalid]="(submitted && !form.dateOfJoining) || !!fieldErrors['dateOfJoining']">
+      <div class="invalid-feedback" *ngIf="fieldErrors['dateOfJoining']">{{ fieldErrors['dateOfJoining'] }}</div>
+    </div>
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Expected Joining Date <span class="text-danger">*</span></label>
+      <input type="date" class="form-control" [(ngModel)]="form.expectedJoiningDate" name="expectedJoiningDate"
+             [class.is-invalid]="(submitted && !form.expectedJoiningDate) || !!fieldErrors['expectedJoiningDate']">
+      <div class="invalid-feedback" *ngIf="fieldErrors['expectedJoiningDate']">{{ fieldErrors['expectedJoiningDate'] }}</div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Employment Type <span class="text-danger">*</span></label>
+      <select class="form-select" [(ngModel)]="form.employmentType" name="employmentType"
+              [class.is-invalid]="(submitted && !form.employmentType) || !!fieldErrors['employmentType']">
+        <option value="">-- Select --</option>
+        <option value="FullTime">Full Time</option>
+        <option value="PartTime">Part Time</option>
+        <option value="Contract">Contract</option>
+        <option value="Intern">Intern</option>
+        <option value="Consultant">Consultant</option>
+      </select>
+      <div class="invalid-feedback" *ngIf="fieldErrors['employmentType']">{{ fieldErrors['employmentType'] }}</div>
+    </div>
+
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold">Organisation / Department <span class="text-danger">*</span></label>
+      <select class="form-select" [(ngModel)]="form.departmentId" name="convOrgId"
+              (ngModelChange)="onDeptChange()"
+              [class.is-invalid]="(submitted && !form.departmentId) || !!fieldErrors['departmentId']">
+        <option value="">-- Select Organisation --</option>
+        <ng-container *ngFor="let org of organizations">
+          <option [value]="org.id">{{ org.displayName }}</option>
+          <option *ngFor="let sub of org.children" [value]="sub.id">&nbsp;&nbsp;&nbsp;&nbsp;&#8627; {{ sub.displayName }}</option>
+        </ng-container>
+      </select>
+      <div class="invalid-feedback" *ngIf="fieldErrors['departmentId']">{{ fieldErrors['departmentId'] }}</div>
+    </div>
+
+    <div class="col-12 col-md-4">
+      <label class="form-label fw-semibold">Designation <span class="text-danger">*</span></label>
+      <select class="form-select" [(ngModel)]="form.designationId" name="convDesigId"
+              [class.is-invalid]="(submitted && !form.designationId) || !!fieldErrors['designationId']">
+        <option value="">-- Select Designation --</option>
+        <option *ngFor="let r of designations" [value]="r.id">{{ r.displayName }}</option>
+      </select>
+      <div class="invalid-feedback" *ngIf="fieldErrors['designationId']">{{ fieldErrors['designationId'] }}</div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Branch <span class="text-danger">*</span></label>
+      <select class="form-select" [(ngModel)]="form.branchId" name="convBranchId"
+              [class.is-invalid]="(submitted && !form.branchId) || !!fieldErrors['branchId']">
+        <option value="">-- Select Branch --</option>
+        <option *ngFor="let b of visibleBranches" [value]="b.id">
+          {{ b.name }}{{ !b.isActive ? ' (Inactive)' : '' }}
+        </option>
+      </select>
+      <div class="invalid-feedback" *ngIf="fieldErrors['branchId']">{{ fieldErrors['branchId'] }}</div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Shift <span class="text-danger">*</span></label>
+      <select class="form-select" [(ngModel)]="form.shiftId" name="convShiftId"
+              [class.is-invalid]="(submitted && !form.shiftId) || !!fieldErrors['shiftId']">
+        <option value="">-- Select Shift --</option>
+        <option *ngFor="let s of visibleShifts" [value]="s.id">
+          {{ s.name }}{{ !s.isActive ? ' (Inactive)' : '' }}
+        </option>
+      </select>
+      <div class="invalid-feedback" *ngIf="fieldErrors['shiftId']">{{ fieldErrors['shiftId'] }}</div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Reporting Manager</label>
+      <select class="form-select" [(ngModel)]="form.reportingManagerId" name="convReportingManagerId">
+        <option value="">-- None --</option>
+        <option *ngFor="let m of managers" [value]="m.id">
+          {{ m.firstName }} {{ m.lastName }}
+          <ng-container *ngIf="m.employeeCode"> ({{ m.employeeCode }})</ng-container>
+        </option>
+      </select>
+      <div class="form-text text-muted">Used for leave request routing.</div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label fw-semibold">Initial Login Password</label>
+      <input class="form-control" type="password" [(ngModel)]="form.initialPassword" name="initialPassword"
+             placeholder="Leave blank for default">
+    </div>
+
+  </ng-container>
+  <!-- ══ END CREATE AS EMPLOYEE ══════════════════════════════════════════ -->
+
+</div>

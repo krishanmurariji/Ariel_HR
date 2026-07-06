@@ -1,0 +1,397 @@
+<div class="card">
+  <div class="card-header">
+    <ul class="nav nav-tabs card-header-tabs">
+      <li class="nav-item">
+        <a class="nav-link" [class.active]="activeTab === 'requests'" href="javascript:void(0)"
+           (click)="activeTab = 'requests'; loadPendingForManager()">
+          <i class="fas fa-inbox me-1"></i>Leave Requests
+          <span class="badge bg-warning text-dark ms-1" *ngIf="pendingTotal > 0">{{ pendingTotal }}</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" [class.active]="activeTab === 'apply'" href="javascript:void(0)"
+           (click)="activeTab = 'apply'">
+          <i class="fas fa-paper-plane me-1"></i>Apply Leave
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" [class.active]="activeTab === 'balances'" href="javascript:void(0)"
+           (click)="activeTab = 'balances'; onBalancesTabOpen()">
+          <i class="fas fa-wallet me-1"></i>Leave Balances
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  <!-- TAB 1: Leave Requests (Manager) -->
+  <ng-container *ngIf="activeTab === 'requests'">
+    <div class="card-body" *ngIf="!isManager && !pendingLoading">
+      <div class="text-center py-4 text-muted">
+        <i class="fas fa-user-friends fa-2x mb-2 d-block"></i>
+        <p>No pending leave requests from direct reports.</p>
+        <small>This tab shows requests only when employees set you as their Reporting Manager.</small>
+      </div>
+    </div>
+    <div class="card-body pb-0" *ngIf="isManager || pendingLoading">
+      <p class="text-muted small mb-2">Pending leave requests from your direct reports.</p>
+    </div>
+    <div class="table-responsive" *ngIf="isManager || pendingLoading">
+      <table class="table table-hover table-sm mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Employee</th><th>Leave Type</th><th>From</th><th>To</th>
+            <th>Days</th><th>Reason</th><th>Applied On</th><th style="width:160px">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="pendingLoading">
+            <td colspan="8" class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading...</td>
+          </tr>
+          <tr *ngIf="!pendingLoading && pendingLeaves.length === 0 && isManager">
+            <td colspan="8" class="text-center py-3 text-muted">No pending leave requests.</td>
+          </tr>
+          <tr *ngFor="let l of paged">
+            <td><strong>{{ l.employeeName }}</strong><br /><small class="text-muted">{{ l.employeeCode }}</small></td>
+            <td><span class="badge bg-info text-dark">{{ leaveTypeLabel(l.leaveType) }}</span></td>
+            <td>{{ l.fromDate | date:'dd MMM' }}</td>
+            <td>{{ l.toDate | date:'dd MMM yyyy' }}</td>
+            <td class="text-center">{{ l.numberOfDays }}</td>
+            <td><small class="text-muted">{{ l.reason }}</small></td>
+            <td><small class="text-muted">{{ l.creationTime | date:'dd MMM' }}</small></td>
+            <td>
+              <button class="btn btn-success btn-xs me-1" (click)="approveLeave(l)"><i class="fas fa-check me-1"></i>Approve</button>
+              <button class="btn btn-danger btn-xs" (click)="openRejectModal(l)"><i class="fas fa-times me-1"></i>Reject</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <app-pagination-bar
+        *ngIf="!pendingLoading && pendingLeaves.length > 0"
+        [page]="page"
+        [pageSize]="pageSize"
+        [totalItems]="pendingLeaves.length"
+        (pageChange)="page = $event">
+      </app-pagination-bar>
+    </div>
+  </ng-container>
+
+  <!-- TAB 2: Apply Leave -->
+  <ng-container *ngIf="activeTab === 'apply'">
+    <div class="card-body border-bottom pb-3" *ngIf="balances.length">
+      <div class="row g-2">
+        <div class="col-6 col-md-3" *ngFor="let b of balances">
+          <div class="card border-0 bg-light text-center p-2 h-100">
+            <div class="fw-bold small text-muted text-uppercase" style="font-size:0.7rem">{{ leaveTypeLabel(b.leaveType) }}</div>
+            <div class="display-6 fw-bold"
+                 [class.text-success]="balanceColor(b)==='success'"
+                 [class.text-warning]="balanceColor(b)==='warning'"
+                 [class.text-danger]="balanceColor(b)==='danger'">{{ b.available }}</div>
+            <div class="small text-muted">of {{ b.allocated }} days</div>
+            <div class="progress mt-1" style="height:4px">
+              <div class="progress-bar"
+                   [class.bg-success]="balanceColor(b)==='success'"
+                   [class.bg-warning]="balanceColor(b)==='warning'"
+                   [class.bg-danger]="balanceColor(b)==='danger'"
+                   [style.width.%]="b.allocated > 0 ? (b.available / b.allocated * 100) : 0"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body border-bottom py-2 d-flex justify-content-between align-items-center">
+      <span class="text-muted small">{{ myTotal }} total requests</span>
+      <button class="btn btn-primary btn-sm" (click)="openApplyForm()"><i class="fas fa-plus me-1"></i>Apply for Leave</button>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Leave Type</th><th>From</th><th>To</th><th>Days</th>
+            <th>Reason</th><th>Status</th><th>Remarks</th><th style="width:90px">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="myLoading">
+            <td colspan="8" class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading...</td>
+          </tr>
+          <tr *ngIf="!myLoading && myLeaves.length === 0">
+            <td colspan="8" class="text-center py-3 text-muted">No leave requests yet.</td>
+          </tr>
+          <tr *ngFor="let l of pagedMyLeaves">
+            <td><span class="badge bg-info text-dark">{{ leaveTypeLabel(l.leaveType) }}</span></td>
+            <td>{{ l.fromDate | date:'dd MMM' }}</td>
+            <td>{{ l.toDate | date:'dd MMM yyyy' }}</td>
+            <td class="text-center">{{ l.numberOfDays }}</td>
+            <td><small class="text-muted">{{ l.reason }}</small></td>
+            <td><span class="badge" [ngClass]="statusBadgeClass(l.status)">{{ l.status }}</span></td>
+            <td><small class="text-muted">{{ l.approverRemarks }}</small></td>
+            <td>
+              <button *ngIf="canEdit(l)" class="btn btn-outline-secondary btn-xs me-1" (click)="editLeave(l)" title="Edit"><i class="fas fa-pencil-alt"></i></button>
+              <button *ngIf="canCancel(l)" class="btn btn-outline-danger btn-xs" (click)="cancelLeave(l)" title="Cancel"><i class="fas fa-ban"></i></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <app-pagination-bar
+      *ngIf="!myLoading && myLeaves.length > 0"
+      [page]="myPage"
+      [pageSize]="myPageSize"
+      [totalItems]="myLeaves.length"
+      (pageChange)="myPage = $event">
+    </app-pagination-bar>
+  </ng-container>
+
+  <!-- TAB 3: Leave Balances (Admin) -->
+  <ng-container *ngIf="activeTab === 'balances'">
+    <div class="card-body border-bottom py-2">
+      <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <div class="d-flex gap-2 align-items-center">
+          <label class="form-label mb-0 small">Year:</label>
+          <input type="number" class="form-control form-control-sm" style="width:90px"
+                 [(ngModel)]="filterBalanceYear" (change)="loadAllBalances()" />
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-primary btn-sm" (click)="showAllocateForm = true; loadEmployeeLookup()">
+            <i class="fas fa-plus me-1"></i>Allocate Single
+          </button>
+          <button class="btn btn-primary btn-sm" (click)="showBulkAllocate = true">
+            <i class="fas fa-users me-1"></i>Bulk Allocate All Employees
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Employee</th><th>Leave Type</th><th>Year</th>
+            <th class="text-center">Allocated</th>
+            <th class="text-center">Taken</th>
+            <th class="text-center">Pending</th>
+            <th class="text-center">Available</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="balancesLoading">
+            <td colspan="8" class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading...</td>
+          </tr>
+          <tr *ngIf="!balancesLoading && allBalances.length === 0">
+            <td colspan="8" class="text-center py-4 text-muted">
+              No balances found for {{ filterBalanceYear }}.
+              Use <strong>Bulk Allocate</strong> to set up balances for all active employees.
+            </td>
+          </tr>
+          <tr *ngFor="let b of pagedBalances">
+            <td>
+              <strong>{{ b.employeeName }}</strong>
+              <br /><small class="text-muted">{{ b.employeeCode }}</small>
+            </td>
+            <td><span class="badge bg-secondary">{{ leaveTypeLabel(b.leaveType) }}</span></td>
+            <td>{{ b.year }}</td>
+            <td class="text-center fw-bold">{{ b.allocated }}</td>
+            <td class="text-center text-danger">{{ b.taken }}</td>
+            <td class="text-center text-warning">{{ b.pending }}</td>
+            <td class="text-center fw-bold"
+                [class.text-success]="b.available > 0"
+                [class.text-danger]="b.available <= 0">{{ b.available }}</td>
+            <td>
+              <button class="btn btn-outline-danger btn-xs" (click)="deleteBalance(b)" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <app-pagination-bar
+      *ngIf="!balancesLoading && allBalances.length > 0"
+      [page]="balancesPage"
+      [pageSize]="balancesPageSize"
+      [totalItems]="allBalances.length"
+      (pageChange)="balancesPage = $event">
+    </app-pagination-bar>
+  </ng-container>
+</div>
+
+<!-- Apply / Edit Leave Modal -->
+<div class="modal-backdrop fade show" *ngIf="showApplyForm" style="z-index:1040"></div>
+<div class="modal d-block" tabindex="-1" *ngIf="showApplyForm" style="z-index:1050">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-paper-plane me-2 text-primary"></i>{{ editingLeave ? 'Edit Leave Request' : 'Apply for Leave' }}</h5>
+        <button type="button" class="btn-close" (click)="showApplyForm = false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Leave Type *</label>
+          <select class="form-select" [(ngModel)]="applyForm.leaveType">
+            <option *ngFor="let t of LEAVE_TYPES" [value]="t.value">{{ t.label }}</option>
+          </select>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label">From Date *</label>
+            <input type="date" class="form-control" [(ngModel)]="applyForm.fromDate" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">To Date</label>
+            <input type="date" class="form-control" [(ngModel)]="applyForm.toDate" />
+          </div>
+        </div>
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="applyForm.isHalfDay" id="halfDay" />
+            <label class="form-check-label" for="halfDay">Half Day</label>
+          </div>
+          <div *ngIf="applyForm.isHalfDay" class="mt-2">
+            <select class="form-select form-select-sm" [(ngModel)]="applyForm.halfDayType">
+              <option value="FirstHalf">First Half</option>
+              <option value="SecondHalf">Second Half</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Reason *</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="applyForm.reason" placeholder="Reason for leave..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showApplyForm = false">Cancel</button>
+        <button class="btn btn-primary" (click)="submitLeave()" [disabled]="!applyForm.fromDate || !applyForm.reason">
+          <i class="fas fa-paper-plane me-1"></i>{{ editingLeave ? 'Update' : 'Submit' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-backdrop fade show" *ngIf="rejectModal" style="z-index:1040"></div>
+<div class="modal d-block" tabindex="-1" *ngIf="rejectModal" style="z-index:1050">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-times-circle me-2 text-danger"></i>Reject Leave Request</h5>
+        <button type="button" class="btn-close" (click)="rejectModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3" *ngIf="rejectTarget">
+          Rejecting leave from <strong>{{ rejectTarget.employeeName }}</strong>
+          ({{ rejectTarget.fromDate | date:'dd MMM' }} - {{ rejectTarget.toDate | date:'dd MMM yyyy' }})
+        </p>
+        <label class="form-label">Rejection Reason *</label>
+        <textarea class="form-control" rows="3" [(ngModel)]="rejectRemarks" placeholder="Reason for rejection..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="rejectModal = false">Cancel</button>
+        <button class="btn btn-danger" (click)="submitReject()" [disabled]="!rejectRemarks">
+          <i class="fas fa-times me-1"></i>Reject
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Allocate Modal -->
+<div class="modal-backdrop fade show" *ngIf="showBulkAllocate" style="z-index:1040"></div>
+<div class="modal d-block" tabindex="-1" *ngIf="showBulkAllocate" style="z-index:1050">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-users me-2 text-primary"></i>Bulk Allocate Leave Balances</h5>
+        <button type="button" class="btn-close" (click)="showBulkAllocate = false"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">
+          Sets default leave balances for <strong>all active employees</strong> for the selected year.
+          Existing records are skipped (not overwritten).
+        </p>
+        <div class="mb-3 row align-items-center">
+          <label class="col-sm-4 col-form-label">Year *</label>
+          <div class="col-sm-4">
+            <input type="number" class="form-control" [(ngModel)]="bulkForm.year" />
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-sm-6" *ngFor="let t of [
+            {key:'casualLeave', label:'Casual Leave'},
+            {key:'sickLeave', label:'Sick Leave'},
+            {key:'earnedLeave', label:'Earned Leave'},
+            {key:'maternityLeave', label:'Maternity Leave'},
+            {key:'paternityLeave', label:'Paternity Leave'},
+            {key:'compOffLeave', label:'Comp Off Leave'},
+            {key:'unpaidLeave', label:'Unpaid Leave'},
+            {key:'bereavementLeave', label:'Bereavement Leave'}
+          ]">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text" style="min-width:160px">{{ t.label }}</span>
+              <input type="number" class="form-control" [(ngModel)]="bulkForm[t.key]" min="0" />
+              <span class="input-group-text">days</span>
+            </div>
+          </div>
+        </div>
+        <div class="alert mt-3" *ngIf="bulkResult"
+             [class.alert-success]="!bulkResult.startsWith('Error')"
+             [class.alert-danger]="bulkResult.startsWith('Error')">
+          {{ bulkResult }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showBulkAllocate = false; bulkResult = ''">Close</button>
+        <button class="btn btn-primary" (click)="submitBulkAllocate()" [disabled]="bulkSaving">
+          <i class="fas fa-check me-1"></i>{{ bulkSaving ? 'Allocating...' : 'Allocate' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Single Allocate Modal -->
+<div class="modal-backdrop fade show" *ngIf="showAllocateForm" style="z-index:1040"></div>
+<div class="modal d-block" tabindex="-1" *ngIf="showAllocateForm" style="z-index:1050">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-plus me-2 text-primary"></i>Allocate Leave Balance</h5>
+        <button type="button" class="btn-close" (click)="showAllocateForm = false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Employee *</label>
+          <select class="form-select" [(ngModel)]="allocateForm.employeeId">
+            <option value="">-- Select Employee --</option>
+            <option *ngFor="let e of employees" [value]="e.id">{{ e.firstName }} {{ e.lastName }} ({{ e.employeeCode }})</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Leave Type *</label>
+          <select class="form-select" [(ngModel)]="allocateForm.leaveType">
+            <option *ngFor="let t of LEAVE_TYPES" [value]="t.value">{{ t.label }}</option>
+          </select>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label">Year *</label>
+            <input type="number" class="form-control" [(ngModel)]="allocateForm.year" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Days Allocated *</label>
+            <input type="number" class="form-control" [(ngModel)]="allocateForm.allocated" min="0" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="showAllocateForm = false">Cancel</button>
+        <button class="btn btn-primary" (click)="submitAllocate()"
+                [disabled]="allocateSaving || !allocateForm.employeeId || !allocateForm.allocated">
+          <i class="fas fa-save me-1"></i>{{ allocateSaving ? 'Saving...' : 'Save' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

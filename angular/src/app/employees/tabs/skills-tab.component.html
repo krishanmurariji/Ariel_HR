@@ -1,0 +1,30 @@
+<div class="row g-3">
+
+  <div class="col-12">
+    <label class="form-label fw-semibold">Skills</label>
+    <textarea class="form-control" [(ngModel)]="form.skills" name="skills"
+              rows="3" maxlength="500" placeholder="e.g. Angular, TypeScript, Node.js, SQL (comma-separated)"></textarea>
+    <div class="form-text">Separate multiple skills with commas</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Primary Skill</label>
+    <input type="text" class="form-control" [(ngModel)]="form.primarySkill" name="primarySkill"
+           maxlength="50" placeholder="e.g. Angular">
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Years of Experience (Primary Skill)</label>
+    <input type="number" class="form-control" [(ngModel)]="form.primarySkillYears" name="primarySkillYears"
+           min="0" max="50" placeholder="e.g. 5"
+           [class.is-invalid]="form.primarySkillYears !== null && form.primarySkillYears !== '' && (form.primarySkillYears < 0 || form.primarySkillYears > 50)">
+    <div class="invalid-feedback" *ngIf="form.primarySkillYears !== null && form.primarySkillYears !== '' && (form.primarySkillYears < 0 || form.primarySkillYears > 50)">Years of experience must be between 0 and 50.</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Languages Known</label>
+    <input type="text" class="form-control" [(ngModel)]="form.languages" name="languages"
+           maxlength="200" placeholder="e.g. English, Hindi, Marathi">
+  </div>
+
+</div>

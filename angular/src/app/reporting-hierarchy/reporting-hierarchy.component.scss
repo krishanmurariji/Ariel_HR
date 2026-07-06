@@ -1,0 +1,590 @@
+// ── Tokens ─────────────────────────────────────────────────────────────────────
+// No hardcoded hex colors — everything reads a Bootstrap CSS variable, so this
+// file needs zero changes when the app toggles [data-bs-theme="dark"].
+$r-card:      8px;
+$r-sm:        8px;
+$sh-card:     0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04);
+$sh-hover:    0 4px 14px rgba(0,0,0,.12);
+$tr:          .18s cubic-bezier(.4,0,.2,1);
+
+// gap between sibling branches — MUST match .node-children's `gap` value below,
+// it's used to bridge the connector line across that gap.
+$conn-gap: 40px;
+
+:host { display: block; height: 100%; }
+
+// ── Shell ──────────────────────────────────────────────────────────────────────
+.rh-shell {
+  display:        flex;
+  flex-direction: column;
+  height:         100%;
+  background:     var(--bs-tertiary-bg);
+  font-family:    'Inter', 'Segoe UI', system-ui, sans-serif;
+  color:          var(--bs-body-color);
+}
+
+// ── Toolbar ────────────────────────────────────────────────────────────────────
+.ot-toolbar {
+  display:         flex;
+  align-items:     center;
+  flex-wrap:       wrap;
+  gap:             14px;
+  padding:         12px 24px;
+  background:      var(--bs-body-bg);
+  border-bottom:   1px solid var(--bs-border-color);
+  position:        sticky;
+  top:             0;
+  z-index:         30;
+}
+
+.toolbar-spacer { flex: 1; }
+
+// ── Search ─────────────────────────────────────────────────────────────────────
+.search-wrap {
+  display:       flex;
+  align-items:   center;
+  gap:           8px;
+  background:    var(--bs-body-bg);
+  border:        1.5px solid var(--bs-border-color);
+  border-radius: 22px;
+  padding:       0 14px;
+  height:        36px;
+  transition:    border-color $tr, box-shadow $tr;
+  min-width:     220px;
+
+  &:focus-within,
+  &.has-val { border-color: var(--bs-primary); box-shadow: 0 0 0 3px var(--bs-primary-bg-subtle); }
+
+  i { color: var(--bs-tertiary-color); font-size: 13px; }
+
+  input {
+    border:     none;
+    background: transparent;
+    outline:    none;
+    font-size:  13.5px;
+    color:      var(--bs-body-color);
+    width:      100%;
+    &::placeholder { color: var(--bs-tertiary-color); }
+  }
+
+  button {
+    border:     none;
+    background: transparent;
+    color:      var(--bs-tertiary-color);
+    cursor:     pointer;
+    padding:    0;
+    font-size:  13px;
+    &:hover { color: var(--bs-danger); }
+  }
+}
+
+// ── Go to ──────────────────────────────────────────────────────────────────────
+.goto-group {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+  flex-wrap:   wrap;
+}
+
+.goto-label {
+  font-size:   13px;
+  color:       var(--bs-secondary-color);
+  font-weight: 500;
+  margin-right: 2px;
+}
+
+.goto-btn {
+  display:       inline-flex;
+  align-items:   center;
+  gap:           6px;
+  padding:       7px 12px;
+  font-size:     13px;
+  font-weight:   500;
+  border:        1.5px solid var(--bs-border-color);
+  border-radius: $r-sm;
+  background:    var(--bs-body-bg);
+  color:         var(--bs-body-color);
+  cursor:        pointer;
+  white-space:   nowrap;
+  transition:    all $tr;
+
+  i { font-size: 12px; color: var(--bs-tertiary-color); }
+
+  &:hover       { border-color: var(--bs-primary); color: var(--bs-primary); background: var(--bs-primary-bg-subtle); }
+  &:hover i     { color: var(--bs-primary); }
+}
+
+// ── Icon button (download) ─────────────────────────────────────────────────────
+.icon-btn {
+  width:           34px;
+  height:          34px;
+  border-radius:   $r-sm;
+  border:          1.5px solid var(--bs-border-color);
+  background:      var(--bs-body-bg);
+  color:           var(--bs-secondary-color);
+  cursor:          pointer;
+  font-size:       14px;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  transition:      all $tr;
+  flex-shrink:     0;
+
+  &:hover { border-color: var(--bs-primary); color: var(--bs-primary); background: var(--bs-primary-bg-subtle); }
+}
+
+// ── Breadcrumb ─────────────────────────────────────────────────────────────────
+.breadcrumb-nav {
+  display:     flex;
+  align-items: center;
+  flex-wrap:   wrap;
+  gap:         2px;
+  font-size:   12.5px;
+  padding:     10px 24px;
+  background:  var(--bs-body-bg);
+  border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.crumb {
+  display:         inline-flex;
+  align-items:     center;
+  gap:             5px;
+  padding:         4px 10px;
+  border:          none;
+  border-radius:   20px;
+  background:      transparent;
+  color:           var(--bs-secondary-color);
+  cursor:          pointer;
+  font-size:       12.5px;
+  transition:      background $tr, color $tr;
+  white-space:     nowrap;
+
+  &:hover { background: var(--bs-primary-bg-subtle); color: var(--bs-primary); }
+  &.crumb-home { color: var(--bs-primary); font-weight: 500; }
+  &.crumb-active {
+    background:    var(--bs-primary-bg-subtle);
+    color:         var(--bs-primary);
+    font-weight:   600;
+    cursor:        default;
+    pointer-events: none;
+  }
+}
+
+.crumb-sep { color: var(--bs-border-color); font-size: 10px; margin: 0 2px; }
+
+.crumb-av {
+  width:         18px;
+  height:        18px;
+  border-radius: 50%;
+  object-fit:    cover;
+  flex-shrink:   0;
+
+  img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+  &.crumb-av-init {
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    color:           #fff;
+    font-size:       8px;
+    font-weight:     700;
+  }
+}
+
+// ── Content area (loading / empty states) ──────────────────────────────────────
+.rh-content {
+  flex:     1;
+  overflow: auto;
+  padding:  24px;
+
+  &.center-content {
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+  }
+}
+
+// ── Skeleton ───────────────────────────────────────────────────────────────────
+.skeleton-wrap { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 500px; }
+
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position:  600px 0; }
+}
+
+.sk-card {
+  display:       flex;
+  align-items:   center;
+  gap:           14px;
+  padding:       16px;
+  background:    var(--bs-body-bg);
+  border-radius: $r-card;
+  border:        1px solid var(--bs-border-color);
+}
+
+%sh { background: linear-gradient(90deg, var(--bs-tertiary-bg) 25%, var(--bs-secondary-bg) 50%, var(--bs-tertiary-bg) 75%);
+       background-size: 600px 100%; animation: shimmer 1.4s infinite linear; border-radius: 6px; }
+
+.sk-avatar { @extend %sh; width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; }
+.sk-lines  { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.sk-line   { @extend %sh; height: 12px; }
+
+// ── Empty state ────────────────────────────────────────────────────────────────
+.empty-state { text-align: center; padding: 48px 20px; }
+
+.empty-icon {
+  width:           68px;
+  height:          68px;
+  border-radius:   50%;
+  background:      var(--bs-primary-bg-subtle);
+  color:           var(--bs-primary);
+  font-size:       26px;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  margin:          0 auto 16px;
+}
+
+.empty-title { font-size: 18px; font-weight: 700; color: var(--bs-emphasis-color); margin: 0 0 6px; }
+.empty-sub   { font-size: 14px; color: var(--bs-secondary-color); max-width: 320px; margin: 0 auto; }
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  ORG TREE — horizontally + vertically scrollable, zoomable canvas
+// ══════════════════════════════════════════════════════════════════════════════
+.org-wrap {
+  position: relative;
+  flex:     1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.org-viewport {
+  width:    100%;
+  height:   100%;
+  overflow: auto;
+  padding:  48px 60px;
+  cursor:   grab;
+
+  // Scrollable via drag/wheel/trackpad, but no visible scrollbar track.
+  scrollbar-width:    none;   // Firefox
+  -ms-overflow-style: none;   // legacy Edge/IE
+  &::-webkit-scrollbar { display: none; }
+
+  &.panning { cursor: grabbing; }
+}
+
+.org-canvas {
+  display:          inline-flex;
+  transform-origin: top left;
+  transition:       transform $tr;
+  min-width:        100%;
+}
+
+// Top-level row
+.tree-root-row {
+  display:         flex;
+  gap:              64px;
+  align-items:      flex-start;
+  justify-content:  center;
+  width:            100%;
+}
+
+// Branch block — one node + everything beneath it
+.tree-branch {
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  position:       relative;
+}
+
+// ── Node card ────────────────────────────────────────────────────────────────
+.node-card {
+  display:       flex;
+  align-items:   center;
+  gap:           12px;
+  padding:       12px 16px;
+  background:    var(--bs-body-bg);
+  border:        1px solid var(--bs-border-color);
+  border-radius: $r-card;
+  box-shadow:    $sh-card;
+  width:         280px;
+  cursor:        default;
+  transition:    box-shadow $tr, border-color $tr, background $tr;
+
+  &:hover  { box-shadow: $sh-hover; border-color: var(--bs-primary); }
+
+  &.highlighted { border-color: var(--bs-primary); background: var(--bs-primary-bg-subtle); }
+
+  &.dimmed { opacity: .55; }
+
+  &.flash-highlight {
+    animation: flashPulse 1.6s ease;
+  }
+}
+
+@keyframes flashPulse {
+  0%, 100% { box-shadow: $sh-card; border-color: var(--bs-border-color); }
+  25%      { box-shadow: 0 0 0 4px var(--bs-primary-bg-subtle); border-color: var(--bs-primary); }
+}
+
+// ── Avatar ────────────────────────────────────────────────────────────────────
+.node-avatar {
+  position:    relative;
+  flex-shrink: 0;
+  width:       44px;
+  height:      44px;
+
+  img {
+    width:         44px;
+    height:        44px;
+    border-radius: 50%;
+    object-fit:    cover;
+  }
+}
+
+.node-initials {
+  width:           44px;
+  height:          44px;
+  border-radius:   50%;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  color:           #fff;
+  font-size:       15px;
+  font-weight:     700;
+  letter-spacing:  .5px;
+}
+
+// ── Info ──────────────────────────────────────────────────────────────────────
+.node-info { flex: 1; min-width: 0; }
+
+.node-name {
+  font-size:     14.5px;
+  font-weight:   700;
+  color:         var(--bs-emphasis-color);
+  white-space:   nowrap;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.node-desig {
+  font-size:     12.5px;
+  color:         var(--bs-secondary-color);
+  margin-bottom: 1px;
+  white-space:   nowrap;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+}
+
+.node-location {
+  font-size:     12.5px;
+  color:         var(--bs-secondary-color);
+  margin-bottom: 4px;
+  white-space:   nowrap;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+}
+
+.node-dept {
+  font-size:      10.5px;
+  font-weight:    700;
+  color:          var(--bs-tertiary-color);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  white-space:    nowrap;
+  overflow:       hidden;
+  text-overflow:  ellipsis;
+}
+
+// ── Connector stem + expand/collapse badge ─────────────────────────────────────
+.connector-stem {
+  position:        relative;
+  width:           2px;
+  height:          34px;
+  background:      var(--bs-border-color);
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+}
+
+.count-badge {
+  position:        absolute;
+  top:             50%;
+  left:            50%;
+  transform:       translate(-50%, -50%);
+  width:           26px;
+  height:          26px;
+  border-radius:   50%;
+  border:          none;
+  background:      var(--bs-primary);
+  color:           #fff;
+  font-size:       11.5px;
+  font-weight:     700;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  cursor:          pointer;
+  box-shadow:      0 1px 3px rgba(0,0,0,.2);
+  transition:      background $tr, transform $tr;
+
+  &:hover { background: var(--bs-primary-text-emphasis); transform: translate(-50%, -50%) scale(1.08); }
+}
+
+// ── Children row with pure-CSS elbow connectors ────────────────────────────────
+.node-children {
+  display:      flex;
+  gap:          $conn-gap;   // keep in sync with $conn-gap above
+  padding-top:  24px;
+  position:     relative;
+}
+
+.node-children > .tree-branch {
+  position:    relative;
+  padding-top: 0;
+}
+
+// vertical stub connecting each child up to the shared horizontal bar
+.node-children > .tree-branch::before {
+  content:    '';
+  position:   absolute;
+  top:        -24px;
+  left:       50%;
+  width:      2px;
+  height:     24px;
+  background: var(--bs-border-color);
+  z-index:    1;
+}
+
+// horizontal bar segment — extends past this branch's own edges and INTO the
+// flex gap on either side, so neighboring segments meet exactly in the middle
+// of the gap instead of stopping short and leaving a visible break.
+.node-children > .tree-branch::after {
+  content:    '';
+  position:   absolute;
+  top:        -24px;
+  height:     2px;
+  background: var(--bs-border-color);
+}
+
+.node-children > .tree-branch:only-child::after { display: none; }
+
+// first branch: line starts at its own center, extends right through the gap after it
+.node-children > .tree-branch:first-child:not(:only-child)::after {
+  left:  50%;
+  right: calc(-1 * #{$conn-gap} / 2);
+}
+
+// last branch: line starts from the gap before it, ends at its own center
+.node-children > .tree-branch:last-child:not(:only-child)::after {
+  left:  calc(-1 * #{$conn-gap} / 2);
+  right: 50%;
+}
+
+// any branch in between: line spans the full width PLUS both neighboring gaps,
+// so it connects seamlessly with the segments on either side
+.node-children > .tree-branch:not(:first-child):not(:last-child)::after {
+  left:  calc(-1 * #{$conn-gap} / 2);
+  right: calc(-1 * #{$conn-gap} / 2);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  FLOATING ZOOM CONTROLS
+// ══════════════════════════════════════════════════════════════════════════════
+.zoom-controls {
+  position:        absolute;
+  top:             16px;
+  right:           16px;
+  display:         flex;
+  flex-direction:  column;
+  background:      var(--bs-body-bg);
+  border:          1px solid var(--bs-border-color);
+  border-radius:   $r-sm;
+  box-shadow:      $sh-card;
+  overflow:        hidden;
+  z-index:         10;
+
+  button {
+    width:           36px;
+    height:          36px;
+    border:          none;
+    border-bottom:   1px solid var(--bs-border-color-translucent);
+    background:      var(--bs-body-bg);
+    color:           var(--bs-secondary-color);
+    font-size:       13px;
+    cursor:          pointer;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    transition:      all $tr;
+
+    &:last-child { border-bottom: none; }
+    &:hover:not(:disabled) { background: var(--bs-primary-bg-subtle); color: var(--bs-primary); }
+    &:disabled { opacity: .35; cursor: default; }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════════════════════════════
+.toast-stack {
+  position:       fixed;
+  bottom:         24px;
+  right:          24px;
+  z-index:        1000;
+  display:        flex;
+  flex-direction: column;
+  gap:            8px;
+}
+
+.toast-item {
+  display:       flex;
+  align-items:   center;
+  gap:           10px;
+  padding:       12px 16px;
+  border-radius: $r-sm;
+  background:    var(--bs-body-bg);
+  box-shadow:    0 4px 20px rgba(0,0,0,.18);
+  font-size:     14px;
+  color:         var(--bs-body-color);
+  cursor:        pointer;
+  min-width:     260px;
+  max-width:     380px;
+  border-left:   4px solid var(--bs-border-color);
+  animation:     toast-in .22s ease;
+
+  &.toast-success { border-left-color: var(--bs-success); i { color: var(--bs-success); } }
+  &.toast-error   { border-left-color: var(--bs-danger);  i { color: var(--bs-danger); } }
+  &.toast-warning { border-left-color: var(--bs-warning); i { color: var(--bs-warning); } }
+
+  span { flex: 1; }
+}
+
+.toast-close {
+  border:     none;
+  background: transparent;
+  color:      var(--bs-tertiary-color);
+  font-size:  18px;
+  cursor:     pointer;
+  padding:    0;
+  &:hover { color: var(--bs-body-color); }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  RESPONSIVE
+// ══════════════════════════════════════════════════════════════════════════════
+@media (max-width: 900px) {
+  .ot-toolbar { padding: 10px 16px; }
+  .goto-label { display: none; }
+  .goto-btn span { display: none; }
+}
+
+@media (max-width: 600px) {
+  .org-viewport { padding: 32px 20px; }
+  .node-card { width: 230px; }
+}

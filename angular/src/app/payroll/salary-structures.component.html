@@ -1,0 +1,355 @@
+<!-- PAGE HEADER -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+  <div>
+    <h4 class="fs-4 fw-bold mb-1 text-body-emphasis">
+      <i class="fas fa-layer-group text-primary me-2"></i>Salary Structures
+    </h4>
+    <p class="text-body-secondary small mb-0">Define reusable salary templates with statutory settings</p>
+  </div>
+  <button class="btn btn-primary shadow-sm" *ngIf="canCreate" (click)="openCreateStructure()">
+    <i class="fas fa-plus me-1"></i> New Structure
+  </button>
+</div>
+
+<!-- LOADING SKELETON -->
+<div class="card border-0 shadow-sm rounded-4 mb-4" *ngIf="structuresLoading">
+  <div class="card-body p-4 placeholder-glow">
+    <div class="d-flex mb-3" *ngFor="let i of [1,2,3]">
+      <span class="placeholder col-3 me-2 rounded"></span>
+      <span class="placeholder col-2 me-2 rounded"></span>
+      <span class="placeholder col-2 me-2 rounded"></span>
+      <span class="placeholder col-4 rounded"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ERROR STATE -->
+<div *ngIf="structureError" class="alert alert-danger shadow-sm rounded-3 d-flex align-items-center mb-4">
+  <i class="fas fa-exclamation-triangle me-2"></i> {{ structureError }}
+</div>
+
+<!-- EMPTY STATE -->
+<div class="card border-0 shadow-sm rounded-4 mb-4 bg-body" *ngIf="!structuresLoading && !structures.length">
+  <div class="card-body text-center py-5">
+    <div class="bg-body-tertiary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+      <i class="fas fa-layer-group fs-2 text-body-secondary opacity-75"></i>
+    </div>
+    <h5 class="fw-bold text-body-emphasis mb-2">No salary structures yet</h5>
+    <p class="text-body-secondary mb-4">Create your first salary structure to assign to employees.</p>
+    <button class="btn btn-primary px-4" *ngIf="canCreate" (click)="openCreateStructure()">
+      <i class="fas fa-plus me-2"></i> Create Structure
+    </button>
+  </div>
+</div>
+
+<!-- STRUCTURES TABLE -->
+<div class="card border-0 shadow-sm rounded-4 bg-body overflow-hidden mb-4" *ngIf="!structuresLoading && structures.length">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light text-uppercase tracking-wider" style="font-size: 0.75rem;">
+        <tr>
+          <th class="text-body-secondary fw-bold text-nowrap px-4 py-3">Name</th>
+          <th class="text-body-secondary fw-bold text-nowrap text-end py-3">Gross</th>
+          <th class="text-body-secondary fw-bold text-nowrap text-end py-3">Net</th>
+          <th class="text-body-secondary fw-bold text-nowrap text-end py-3">CTC (Monthly)</th>
+          <th class="text-body-secondary fw-bold text-nowrap py-3">Statutory</th>
+          <th class="text-body-secondary fw-bold text-nowrap text-end px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of paged">
+          <td class="px-4 py-3">
+            <span class="fw-bold text-body-emphasis">{{ s.name }}</span>
+          </td>
+          <td class="text-end py-3">
+            <span class="fw-medium text-success">&#8377;{{ s.grossSalary | number:'1.0-0' }}</span>
+          </td>
+          <td class="text-end py-3">
+            <span class="fw-bold text-primary">&#8377;{{ s.netSalary | number:'1.0-0' }}</span>
+          </td>
+          <td class="text-end py-3">
+            <span class="text-body-secondary small fw-medium">&#8377;{{ s.ctcMonthly | number:'1.0-0' }}</span>
+          </td>
+          <td class="py-3">
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+              <span class="badge rounded-pill border" 
+                    [class.bg-success-subtle]="s.pfApplicable" [class.text-success-emphasis]="s.pfApplicable" [class.border-success-subtle]="s.pfApplicable"
+                    [class.bg-body-secondary]="!s.pfApplicable" [class.text-body-secondary]="!s.pfApplicable" [class.border-subtle]="!s.pfApplicable">
+                PF {{ s.pfApplicable ? 'On' : 'Off' }}
+              </span>
+              <span class="badge rounded-pill border" 
+                    [class.bg-success-subtle]="s.esicApplicable" [class.text-success-emphasis]="s.esicApplicable" [class.border-success-subtle]="s.esicApplicable"
+                    [class.bg-body-secondary]="!s.esicApplicable" [class.text-body-secondary]="!s.esicApplicable" [class.border-subtle]="!s.esicApplicable">
+                ESI {{ s.esicApplicable ? 'On' : 'Off' }}
+              </span>
+              <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle" *ngIf="s.ptState">
+                PT: {{ s.ptState }}
+              </span>
+            </div>
+          </td>
+          <td class="text-end px-4 py-3">
+            <div class="d-flex justify-content-end gap-2">
+              <button *ngIf="canEdit" class="btn btn-sm btn-light border text-secondary hover-primary" title="Edit" (click)="openEditStructure(s)">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button *ngIf="canDelete" class="btn btn-sm btn-light border text-secondary hover-danger" title="Delete" (click)="confirmDeleteStructure(s)">
+                <i class="fas fa-trash-alt text-danger opacity-75"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <div class="px-4 py-3 border-top bg-body-tertiary">
+    <app-pagination-bar
+      *ngIf="!structuresLoading && structures.length"
+      [page]="page"
+      [pageSize]="pageSize"
+      [totalItems]="structures.length"
+      (pageChange)="page = $event">
+    </app-pagination-bar>
+  </div>
+</div>
+
+<!-- =========================================================
+     SALARY STRUCTURE CREATE / EDIT MODAL
+========================================================== -->
+<div class="modal-backdrop fade show" *ngIf="showStructureModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showStructureModal" (click)="showStructureModal = false">
+  <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable" (click)="$event.stopPropagation()">
+    <div class="modal-content border-0 shadow-lg rounded-4 bg-body">
+      
+      <!-- Modal Header -->
+      <div class="modal-header bg-body-tertiary border-bottom px-4 py-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+            <i class="fas fa-layer-group fs-5"></i>
+          </div>
+          <div>
+            <h5 class="modal-title fw-bold text-body-emphasis mb-0">{{ editingStructureId ? 'Edit' : 'New' }} Salary Structure</h5>
+            <div class="text-body-secondary small">Define earnings, deductions and statutory settings</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="showStructureModal = false"></button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body p-4">
+        
+        <!-- Basic Info & Statutory (Top Section) -->
+        <div class="row g-4 mb-4">
+          <!-- Structure Name -->
+          <div class="col-lg-4">
+            <div class="card border-subtle shadow-none bg-body-tertiary">
+              <div class="card-body m-1">
+                <label class="form-label fw-bold small text-uppercase text-body-secondary tracking-wide">Structure Name <span class="text-danger">*</span></label>
+                <input class="form-control form-control-lg border-subtle fw-medium text-body-emphasis bg-body" [(ngModel)]="structureForm.name" placeholder="e.g. Senior Dev L3">
+              </div>
+            </div>
+          </div>
+          
+          <!-- Statutory Settings -->
+          <div class="col-lg-8">
+            <div class="card border-subtle shadow-none h-100">
+              <div class="card-body p-3 d-flex flex-column justify-content-center">
+                <label class="form-label fw-bold small text-uppercase text-body-secondary tracking-wide mb-3">Statutory Config</label>
+                <div class="row g-3 align-items-end">
+                  <div class="col-md-4">
+                    <label class="form-label small text-body-secondary mb-1">PF Applicable</label>
+                    <div class="btn-group w-100 shadow-sm">
+                      <button class="btn btn-sm" [class.btn-primary]="structureForm.pfApplicable" [class.btn-outline-secondary]="!structureForm.pfApplicable" (click)="structureForm.pfApplicable = true; onPfApplicableChange()">Yes</button>
+                      <button class="btn btn-sm" [class.btn-primary]="!structureForm.pfApplicable" [class.btn-outline-secondary]="structureForm.pfApplicable" (click)="structureForm.pfApplicable = false; onPfApplicableChange()">No</button>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small text-body-secondary mb-1">ESIC Applicable</label>
+                    <div class="btn-group w-100 shadow-sm">
+                      <button class="btn btn-sm" [class.btn-primary]="structureForm.esicApplicable" [class.btn-outline-secondary]="!structureForm.esicApplicable" (click)="structureForm.esicApplicable = true; onEsicApplicableChange()">Yes</button>
+                      <button class="btn btn-sm" [class.btn-primary]="!structureForm.esicApplicable" [class.btn-outline-secondary]="structureForm.esicApplicable" (click)="structureForm.esicApplicable = false; onEsicApplicableChange()">No</button>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small text-body-secondary mb-1">PT State</label>
+                    <select class="form-select form-select-sm shadow-sm" [(ngModel)]="structureForm.ptState" (change)="onPtStateChange()">
+                      <option *ngFor="let p of PT_STATES" [value]="p.value">{{ p.label }}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Earnings & Deductions Data Tables -->
+        <div class="row g-4 mb-4">
+          
+          <!-- EARNINGS -->
+          <div class="col-md-6">
+            <div class="d-flex align-items-center mb-2 px-1">
+              <i class="fas fa-arrow-circle-down text-success me-2"></i>
+              <h6 class="fw-bold mb-0 text-body-emphasis">Earnings</h6>
+            </div>
+            <div class="table-responsive border rounded-3 overflow-hidden">
+              <table class="table table-sm table-borderless align-middle mb-0 bg-body">
+                <thead class="table-light border-bottom">
+                  <tr>
+                    <th class="small text-body-secondary fw-semibold py-2 ps-3">Component</th>
+                    <th class="small text-body-secondary fw-semibold py-2 text-end" style="width: 140px;">Monthly (&#8377;)</th>
+                    <th class="small text-body-secondary fw-semibold py-2 text-end pe-3" style="width: 100px;">Annual</th>
+                  </tr>
+                </thead>
+                <tbody class="border-top-0">
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 fw-medium text-body-emphasis">Gross Salary</td>
+                    <td><input type="number" class="form-control form-control-sm text-end fw-bold text-success" [(ngModel)]="structureForm.grossSalary" (change)="onGrossChange()"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.grossSalary) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">Basic Salary</td>
+                    <td><input type="number" class="form-control form-control-sm text-end bg-body-tertiary" [(ngModel)]="structureForm.basicSalary" (change)="onBasicChange()"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.basicSalary) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">HRA</td>
+                    <td><input type="number" class="form-control form-control-sm text-end bg-body-tertiary" [(ngModel)]="structureForm.hra"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.hra) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">Special Allowance</td>
+                    <td><input type="number" class="form-control form-control-sm text-end bg-body-tertiary" [(ngModel)]="structureForm.specialAllowance"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.specialAllowance) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">Transport Allow.</td>
+                    <td><input type="number" class="form-control form-control-sm text-end bg-body-tertiary" [(ngModel)]="structureForm.transportAllowance"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.transportAllowance) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr>
+                    <td class="ps-3 text-body-secondary">Medical Allow.</td>
+                    <td><input type="number" class="form-control form-control-sm text-end bg-body-tertiary" [(ngModel)]="structureForm.medicalAllowance"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.medicalAllowance) | number:'1.0-0' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- DEDUCTIONS -->
+          <div class="col-md-6">
+            <div class="d-flex align-items-center mb-2 px-1">
+              <i class="fas fa-arrow-circle-up text-danger me-2"></i>
+              <h6 class="fw-bold mb-0 text-body-emphasis">Deductions</h6>
+            </div>
+            <div class="table-responsive border rounded-3 overflow-hidden">
+              <table class="table table-sm table-borderless align-middle mb-0 bg-body">
+                <thead class="table-light border-bottom">
+                  <tr>
+                    <th class="small text-body-secondary fw-semibold py-2 ps-3">Component</th>
+                    <th class="small text-body-secondary fw-semibold py-2 text-end" style="width: 140px;">Monthly (&#8377;)</th>
+                    <th class="small text-body-secondary fw-semibold py-2 text-end pe-3" style="width: 100px;">Annual</th>
+                  </tr>
+                </thead>
+                <tbody class="border-top-0">
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">PF (Employee)</td>
+                    <td><input type="number" class="form-control form-control-sm text-end text-danger bg-body-tertiary" [(ngModel)]="structureForm.pfEmployee" [disabled]="!structureForm.pfApplicable"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.pfEmployee) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">PF (Employer)</td>
+                    <td><input type="number" class="form-control form-control-sm text-end text-danger bg-body-tertiary" [(ngModel)]="structureForm.pfEmployer" [disabled]="!structureForm.pfApplicable"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.pfEmployer) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">ESI (Employee)</td>
+                    <td><input type="number" class="form-control form-control-sm text-end text-danger bg-body-tertiary" [(ngModel)]="structureForm.esiEmployee" [disabled]="!structureForm.esicApplicable"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.esiEmployee) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">ESI (Employer)</td>
+                    <td><input type="number" class="form-control form-control-sm text-end text-danger bg-body-tertiary" [(ngModel)]="structureForm.esiEmployer" [disabled]="!structureForm.esicApplicable"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.esiEmployer) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="border-bottom border-subtle">
+                    <td class="ps-3 text-body-secondary">Professional Tax</td>
+                    <td><input type="number" class="form-control form-control-sm text-end text-danger bg-body-tertiary" [(ngModel)]="structureForm.professionalTax"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.professionalTax) | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr>
+                    <td class="ps-3 text-body-secondary">TDS</td>
+                    <td><input type="number" class="form-control form-control-sm text-end text-danger bg-body-tertiary" [(ngModel)]="structureForm.tds"></td>
+                    <td class="text-end pe-3 text-body-secondary small">{{ annual(structureForm.tds) | number:'1.0-0' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUMMARY PANEL -->
+        <div class="card border-0 bg-primary-subtle text-primary-emphasis rounded-3 mt-4">
+          <div class="card-body m-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-column">
+              <span class="small opacity-75 fw-semibold text-uppercase tracking-wide mb-1">Net Salary (In-Hand)</span>
+              <strong class="fs-3 fw-black">&#8377;{{ computedNet | number:'1.0-0' }}</strong>
+            </div>
+            <div class="d-flex gap-4 border-start border-primary border-opacity-25 ps-4 py-2">
+              <div class="d-flex flex-column text-end">
+                <span class="small opacity-75 fw-medium mb-1">CTC Monthly</span>
+                <strong class="fs-5">&#8377;{{ computedCtcMonthly | number:'1.0-0' }}</strong>
+              </div>
+              <div class="d-flex flex-column text-end">
+                <span class="small opacity-75 fw-medium mb-1">CTC Annual</span>
+                <strong class="fs-5">&#8377;{{ computedCtcAnnual | number:'1.0-0' }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Error -->
+        <div *ngIf="structureFormError" class="alert alert-danger d-flex align-items-center py-2 px-3 mt-4 mb-0 small rounded-3">
+          <i class="fas fa-exclamation-circle me-2"></i>{{ structureFormError }}
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer bg-body-tertiary border-top px-4 py-3">
+        <button class="btn btn-outline-secondary fw-medium px-4" (click)="showStructureModal = false">Cancel</button>
+        <button class="btn btn-primary fw-medium px-4 shadow-sm" [disabled]="structureSaving" (click)="saveStructure()">
+          <i class="fas" [ngClass]="structureSaving ? 'fa-spinner fa-spin' : (editingStructureId ? 'fa-save' : 'fa-check')"></i>
+          <span class="ms-2">{{ structureSaving ? 'Saving…' : (editingStructureId ? 'Update Structure' : 'Create Structure') }}</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     DELETE CONFIRM MODAL
+========================================================== -->
+<div class="modal-backdrop fade show" *ngIf="deleteTargetId"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="deleteTargetId" (click)="deleteTargetId = null">
+  <div class="modal-dialog modal-dialog-centered modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-content border-0 shadow-lg rounded-4 text-center p-3 bg-body">
+      <div class="modal-body">
+        <div class="bg-danger-subtle text-danger rounded-circle d-inline-flex align-items-center justify-content-center mb-3 mt-2" style="width: 64px; height: 64px;">
+          <i class="fas fa-trash-alt fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-2 text-body-emphasis">Delete Structure?</h5>
+        <p class="text-body-secondary small mb-4">
+          Are you sure you want to delete <strong>{{ deleteTargetName }}</strong>? This action cannot be undone.
+        </p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-light border text-secondary fw-medium w-50" (click)="deleteTargetId = null">Cancel</button>
+          <button class="btn btn-danger fw-medium w-50" [disabled]="deletingStructure" (click)="doDeleteStructure()">
+            {{ deletingStructure ? 'Deleting…' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

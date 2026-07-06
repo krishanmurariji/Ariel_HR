@@ -1,0 +1,318 @@
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="fs-4 fw-bold mb-0"><i class="fas fa-calendar-alt me-2"></i>Payroll Runs</h4>
+    <p class="text-muted small mb-0">Manage monthly payroll runs and employee payslips</p>
+  </div>
+  <button class="btn btn-primary" (click)="showInitiateModal = true">
+    <i class="fas fa-play-circle me-1"></i> Initiate Payroll
+  </button>
+</div>
+
+<!-- Loading skeleton -->
+<div class="card" *ngIf="runsLoading">
+  <div class="card-body placeholder-glow">
+    <div *ngFor="let i of [1,2,3]" class="d-flex align-items-center gap-3 mb-3">
+      <span class="placeholder col-6"></span>
+      <span class="placeholder col-4"></span>
+      <span class="placeholder col-4"></span>
+      <span class="placeholder col-2"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Error -->
+<div *ngIf="runsError" class="alert alert-danger">{{ runsError }}</div>
+
+<!-- Empty state -->
+<div class="card" *ngIf="!runsLoading && !runs.length">
+  <div class="text-center py-5">
+    <i class="fas fa-file-invoice-dollar fs-1 text-muted mb-3 d-block"></i>
+    <div class="fw-semibold text-muted mb-1">No payroll runs yet</div>
+    <div class="text-muted small">Click <strong>Initiate Payroll</strong> to create the first run.</div>
+  </div>
+</div>
+
+<!-- Runs accordion -->
+<div class="accordion" *ngIf="!runsLoading && runs.length">
+  <div class="accordion-item" *ngFor="let run of runs; trackBy: trackByRun">
+
+    <h2 class="accordion-header">
+      <button class="accordion-button d-flex align-items-center gap-3 flex-wrap"
+              [class.collapsed]="expandedRunId !== run.id"
+              type="button" (click)="toggleRun(run.id)">
+        <span class="fw-semibold">{{ getMonthName(run.month) }} {{ run.year }}</span>
+        <span class="badge rounded-pill" [ngClass]="{
+          'bg-success-subtle text-success': run.status === 'Paid',
+          'bg-warning-subtle text-warning': run.status === 'Processing',
+          'bg-secondary-subtle text-secondary': run.status === 'Draft'
+        }">{{ run.status }}</span>
+
+        <span class="d-flex align-items-center gap-3 ms-auto me-3 text-muted small" (click)="$event.stopPropagation()">
+          <span><i class="fas fa-users me-1"></i>{{ run.employeeCount }}</span>
+          <span class="text-success"><i class="fas fa-arrow-up me-1"></i>&#8377;{{ run.totalGross | number:'1.0-0' }}</span>
+          <span class="text-primary"><i class="fas fa-check me-1"></i>&#8377;{{ run.totalNet | number:'1.0-0' }}</span>
+        </span>
+
+        <span *ngIf="run.status === 'Draft'" (click)="$event.stopPropagation()" class="d-flex align-items-center gap-2">
+          <ng-container *ngIf="finalizeConfirmId !== run.id">
+            <button class="btn btn-sm btn-outline-primary" (click)="requestFinalize(run)">
+              <i class="fas fa-lock me-1"></i> Finalize
+            </button>
+          </ng-container>
+          <ng-container *ngIf="finalizeConfirmId === run.id">
+            <span class="text-muted small">Confirm finalize?</span>
+            <button class="btn btn-sm btn-outline-success" title="Confirm" (click)="finalizeRun(run.id)"
+                    [disabled]="finalizingRunId === run.id"><i class="fas fa-check"></i></button>
+            <button class="btn btn-sm btn-outline-danger"  title="Cancel"  (click)="finalizeConfirmId = null"><i class="fas fa-times"></i></button>
+          </ng-container>
+        </span>
+      </button>
+    </h2>
+
+    <div class="accordion-collapse" [class.collapse]="expandedRunId !== run.id" *ngIf="expandedRunId === run.id">
+      <div class="accordion-body p-0">
+
+        <div *ngIf="payslipsLoading[run.id]" class="p-3 text-muted">
+          <i class="fas fa-spinner fa-spin me-2"></i> Loading payslips…
+        </div>
+        <div *ngIf="payslipsError[run.id]" class="alert alert-danger m-3">{{ payslipsError[run.id] }}</div>
+
+        <ng-container *ngIf="runPayslips[run.id] as slips">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-3 border-bottom">
+            <span class="text-muted small">
+              {{ slips.length }} employee{{ slips.length !== 1 ? 's' : '' }} &bull;
+              {{ countVerified(slips) }}/{{ slips.length }} verified
+            </span>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+              <span class="text-muted small">
+                Gross: <strong class="text-body">&#8377;{{ sumField(slips, 'grossSalary') | number:'1.0-0' }}</strong> &nbsp;|&nbsp;
+                Deductions: <strong class="text-body">&#8377;{{ sumField(slips, 'totalDeductions') | number:'1.0-0' }}</strong> &nbsp;|&nbsp;
+                Net: <strong class="text-body">&#8377;{{ sumField(slips, 'netPay') | number:'1.0-0' }}</strong>
+              </span>
+              <button class="btn btn-sm btn-primary" *ngIf="run.status === 'Draft' && countVerified(slips) < slips.length"
+                      [disabled]="verifyingAll[run.id]" (click)="verifyAll(run.id)">
+                <i class="fas fa-check-double me-1"></i>
+                {{ verifyingAll[run.id] ? 'Verifying…' : 'Verify All' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap">Employee</th>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap text-end">Working</th>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap text-end">Present</th>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap text-end">LOP</th>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap text-end">Gross</th>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap text-end">Deductions</th>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap text-end">Net Pay</th>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap text-center">Status</th>
+                  <th class="text-uppercase small text-muted fw-bold text-nowrap text-end"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngFor="let slip of slips; trackBy: trackBySlip">
+                  <tr [class.table-success]="slip.isVerified" [class.table-active]="expandedPayslipId === slip.id">
+                    <td>
+                      <div class="d-flex flex-column">
+                        <span class="fw-semibold">{{ slip.employeeName }}</span>
+                        <span class="text-muted small" *ngIf="slip.employeeCode">{{ slip.employeeCode }}</span>
+                      </div>
+                    </td>
+                    <td class="text-end small">{{ slip.workingDays }}</td>
+                    <td class="text-end small">{{ slip.presentDays }}</td>
+                    <td class="text-end small" [class.text-danger]="slip.lopDays > 0">{{ slip.lopDays }}</td>
+                    <td class="text-end text-success">&#8377;{{ slip.grossSalary | number:'1.0-0' }}</td>
+                    <td class="text-end text-danger">&#8377;{{ slip.totalDeductions | number:'1.0-0' }}</td>
+                    <td class="text-end fw-semibold">&#8377;{{ slip.netPay | number:'1.0-0' }}</td>
+                    <td class="text-center">
+                      <span class="badge rounded-pill" [ngClass]="slip.isVerified ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+                        <i class="fas" [class.fa-check-circle]="slip.isVerified" [class.fa-clock]="!slip.isVerified"></i>
+                        {{ slip.isVerified ? 'Verified' : 'Pending' }}
+                      </span>
+                    </td>
+                    <td class="text-end">
+                      <div class="d-flex justify-content-end gap-1">
+                        <button class="btn btn-sm btn-outline-secondary" title="Edit" (click)="openEdit(slip)"
+                                [disabled]="savingPayslipId === slip.id">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-success" title="Verify"
+                                *ngIf="!slip.isVerified && run.status === 'Draft'"
+                                [disabled]="verifyingPayslipId === slip.id"
+                                (click)="verifyPayslip(slip)">
+                          <i class="fas fa-check"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" title="Unverify"
+                                *ngIf="slip.isVerified && run.status === 'Draft'"
+                                [disabled]="verifyingPayslipId === slip.id"
+                                (click)="unverifyPayslip(slip)">
+                          <i class="fas fa-undo-alt"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr *ngIf="expandedPayslipId === slip.id && editForm">
+                    <td colspan="9" class="p-0">
+                      <div class="p-3 bg-body-tertiary">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                          <div>
+                            <i class="fas fa-user-edit me-2"></i>
+                            Editing: <strong>{{ slip.employeeName }}</strong>
+                            <span *ngIf="slip.employeeCode" class="text-muted small ms-1">({{ slip.employeeCode }})</span>
+                          </div>
+                          <button type="button" class="btn-close" (click)="cancelEdit()"></button>
+                        </div>
+                        <div *ngIf="saveError" class="alert alert-danger py-2">
+                          <i class="fas fa-exclamation-circle me-1"></i> {{ saveError }}
+                        </div>
+
+                        <div class="row g-3">
+                          <!-- Attendance -->
+                          <div class="col-md-3">
+                            <div class="card h-100">
+                              <div class="card-header bg-transparent fw-semibold small"><i class="fas fa-calendar-check me-1"></i> Attendance</div>
+                              <div class="card-body d-flex flex-column gap-2">
+                                <div><label class="form-label small mb-1">Working Days</label>
+                                  <input type="number" min="0" max="31" class="form-control form-control-sm" [(ngModel)]="editForm.workingDays" (input)="recomputeLop()"></div>
+                                <div><label class="form-label small mb-1">Present Days</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.presentDays" (input)="recomputeLop()"></div>
+                                <div><label class="form-label small mb-1">Half Days</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.halfDays" (input)="recomputeLop()"></div>
+                                <div><label class="form-label small mb-1">Leave Days</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.leaveDays" (input)="recomputeLop()"></div>
+                                <div><label class="form-label small mb-1">Holidays</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.holidayDays" (input)="recomputeLop()"></div>
+                                <div><label class="form-label small mb-1">LOP Days <span class="badge bg-secondary-subtle text-secondary">auto</span></label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.lopDays" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">LOP Deduction <span class="badge bg-secondary-subtle text-secondary">auto</span></label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.lopDeduction" (input)="recomputeNet()"></div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Earnings -->
+                          <div class="col-md-3">
+                            <div class="card h-100">
+                              <div class="card-header bg-transparent fw-semibold small"><i class="fas fa-plus-circle me-1 text-success"></i> Earnings</div>
+                              <div class="card-body d-flex flex-column gap-2">
+                                <div><label class="form-label small mb-1">Gross Salary</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.grossSalary" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">Basic Salary</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.basicSalary" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">HRA</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.hra" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">Special Allowance</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.specialAllowance" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">Other Earnings</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.otherEarnings" (input)="recomputeNet()"></div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Deductions -->
+                          <div class="col-md-3">
+                            <div class="card h-100">
+                              <div class="card-header bg-transparent fw-semibold small"><i class="fas fa-minus-circle me-1 text-danger"></i> Deductions</div>
+                              <div class="card-body d-flex flex-column gap-2">
+                                <div><label class="form-label small mb-1">PF (Employee)</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.pfEmployee" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1 text-muted">PF (Employer)</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.pfEmployer" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">ESI (Employee)</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.esiEmployee" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1 text-muted">ESI (Employer)</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.esiEmployer" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">Prof. Tax</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.professionalTax" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">TDS</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.tds" (input)="recomputeNet()"></div>
+                                <div><label class="form-label small mb-1">Other Deductions</label>
+                                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editForm.otherDeductions" (input)="recomputeNet()"></div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Summary -->
+                          <div class="col-md-3">
+                            <div class="card h-100">
+                              <div class="card-header bg-transparent fw-semibold small"><i class="fas fa-calculator me-1"></i> Summary</div>
+                              <div class="card-body d-flex flex-column">
+                                <div class="d-flex justify-content-between small mb-1"><span>Gross</span><span class="text-success">&#8377;{{ editForm.grossSalary | number:'1.0-0' }}</span></div>
+                                <div class="d-flex justify-content-between small mb-1" *ngIf="editForm.otherEarnings"><span>Other Earnings</span><span class="text-success">+ &#8377;{{ editForm.otherEarnings | number:'1.0-0' }}</span></div>
+                                <hr class="my-2">
+                                <div class="d-flex justify-content-between small mb-1"><span>Total Earnings</span><span class="text-success">&#8377;{{ editForm.totalEarnings | number:'1.0-0' }}</span></div>
+                                <div class="d-flex justify-content-between small mb-1"><span>Total Deductions</span><span class="text-danger">- &#8377;{{ editForm.totalDeductions | number:'1.0-0' }}</span></div>
+                                <hr class="my-2">
+                                <div class="d-flex justify-content-between fw-bold mb-2"><span>Net Pay</span><span>&#8377;{{ editForm.netPay | number:'1.0-0' }}</span></div>
+                                <div class="d-flex justify-content-between small text-muted mb-3"><span>CTC (with employer)</span><span>&#8377;{{ editForm.grossSalary + editForm.pfEmployer + editForm.esiEmployer | number:'1.0-0' }}</span></div>
+                                <div class="d-flex flex-column gap-2 mt-auto">
+                                  <button class="btn btn-primary btn-sm" (click)="savePayslip(slip)" [disabled]="savingPayslipId === slip.id">
+                                    <i class="fas fa-save me-1"></i>{{ savingPayslipId === slip.id ? 'Saving…' : 'Save Changes' }}
+                                  </button>
+                                  <button class="btn btn-outline-secondary btn-sm" (click)="cancelEdit()">Cancel</button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </ng-container>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- INITIATE PAYROLL MODAL -->
+<div class="modal-backdrop fade show" *ngIf="showInitiateModal"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showInitiateModal" (click)="showInitiateModal = false">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+            <i class="fas fa-play-circle"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0">Initiate Payroll Run</h5>
+            <div class="text-muted small">Creates payslips for all active employees with a salary structure</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="showInitiateModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Month</label>
+            <select class="form-select" [(ngModel)]="runMonth">
+              <option *ngFor="let m of months; let i = index" [value]="i + 1">{{ m }}</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Year</label>
+            <select class="form-select" [(ngModel)]="runYear">
+              <option *ngFor="let y of years" [value]="y">{{ y }}</option>
+            </select>
+          </div>
+        </div>
+        <div *ngIf="initiateError" class="alert alert-danger mt-3">{{ initiateError }}</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="showInitiateModal = false">Cancel</button>
+        <button class="btn btn-primary" [disabled]="initiating" (click)="initiateRun()">
+          <i class="fas fa-play-circle me-1"></i>{{ initiating ? 'Initiating…' : 'Initiate' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,78 @@
+<div>
+
+  <div *ngIf="!form.educations?.length" class="text-center text-muted py-4">
+    <i class="fas fa-graduation-cap fa-2x mb-2 d-block"></i>
+    No education records yet. Click "Add Education" to begin.
+  </div>
+
+  <div *ngFor="let edu of form.educations; let i = index" class="card border mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+      <span class="fw-semibold small">Education {{ i + 1 }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeEducation(i)">
+        <i class="fas fa-trash"></i>
+      </button>
+    </div>
+    <div class="card-body">
+      <div class="row m-2">
+
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label fw-semibold">Institution <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="edu.institution" [name]="'institution_' + i"
+                 [class.is-invalid]="submitted && !!rowError(edu, 'institution')"
+                 placeholder="e.g. University of Mumbai">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(edu, 'institution')">{{ rowError(edu, 'institution') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label fw-semibold">Degree <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="edu.degree" [name]="'degree_' + i"
+                 [class.is-invalid]="submitted && !!rowError(edu, 'degree')"
+                 placeholder="e.g. B.Tech / MBA / B.Com">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(edu, 'degree')">{{ rowError(edu, 'degree') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label fw-semibold">Field of Study <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="edu.fieldOfStudy" [name]="'fieldOfStudy_' + i"
+                 [class.is-invalid]="submitted && !!rowError(edu, 'fieldOfStudy')"
+                 placeholder="e.g. Computer Science">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(edu, 'fieldOfStudy')">{{ rowError(edu, 'fieldOfStudy') }}</div>
+        </div>
+
+        <div class="col-6 col-md-2">
+          <label class="form-label fw-semibold">From Year <span class="text-danger">*</span></label>
+          <input type="number" class="form-control" [(ngModel)]="edu.fromYear" [name]="'fromYear_' + i"
+                 [class.is-invalid]="submitted && !!rowError(edu, 'fromYear')"
+                 min="1950" [max]="currentYear" placeholder="e.g. 2018">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(edu, 'fromYear')">{{ rowError(edu, 'fromYear') }}</div>
+        </div>
+
+        <div class="col-6 col-md-2">
+          <label class="form-label fw-semibold">To Year</label>
+          <input type="number" class="form-control" [(ngModel)]="edu.toYear" [name]="'toYear_' + i"
+                 [class.is-invalid]="submitted && !!rowError(edu, 'toYear')"
+                 min="1950" [max]="currentYear" placeholder="e.g. 2022 (leave blank if ongoing)">
+          <div class="invalid-feedback" *ngIf="submitted && rowError(edu, 'toYear')">{{ rowError(edu, 'toYear') }}</div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4">
+          <label class="form-label fw-semibold">Grade / CGPA</label>
+          <input type="text" class="form-control" [(ngModel)]="edu.grade" [name]="'grade_' + i"
+                 placeholder="e.g. 8.5 CGPA or First Class">
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold">Description</label>
+          <textarea class="form-control" [(ngModel)]="edu.description" [name]="'eduDesc_' + i"
+                    rows="2" placeholder="Relevant coursework, achievements, honors (optional)"></textarea>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="btn btn-outline-primary btn-sm" (click)="addEducation()">
+    <i class="fas fa-plus me-1"></i>Add Education
+  </button>
+
+</div>

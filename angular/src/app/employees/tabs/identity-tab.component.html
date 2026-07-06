@@ -1,0 +1,48 @@
+<div class="row g-3">
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">PAN Number</label>
+    <input type="text" class="form-control text-uppercase" [(ngModel)]="form.panNumber" name="panNumber"
+           maxlength="10" placeholder="e.g. ABCDE1234F"
+           (blur)="toUpperCase('panNumber')"
+           [class.is-invalid]="!!fieldErrors['panNumber']">
+    <div class="form-text">Format: 5 letters, 4 digits, 1 letter</div>
+    <div class="invalid-feedback" *ngIf="fieldErrors['panNumber']">{{ fieldErrors['panNumber'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Aadhaar Number</label>
+    <input type="text" class="form-control" [(ngModel)]="form.aadharNumber" name="aadharNumber"
+           maxlength="12" placeholder="e.g. 234567890123"
+           [class.is-invalid]="!!fieldErrors['aadharNumber']">
+    <div class="form-text">12 digits, cannot start with 0 or 1</div>
+    <div class="invalid-feedback" *ngIf="fieldErrors['aadharNumber']">{{ fieldErrors['aadharNumber'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Passport Number</label>
+    <input type="text" class="form-control text-uppercase" [(ngModel)]="form.passportNumber" name="passportNumber"
+           maxlength="8" placeholder="e.g. A1234567"
+           (blur)="toUpperCase('passportNumber')"
+           [class.is-invalid]="!!fieldErrors['passportNumber']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['passportNumber']">{{ fieldErrors['passportNumber'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Passport Expiry</label>
+    <input type="date" class="form-control" [(ngModel)]="form.passportExpiry" name="passportExpiry"
+           [class.is-invalid]="!!fieldErrors['passportExpiry']">
+    <div class="form-text" *ngIf="!fieldErrors['passportExpiry']">Must be a future date</div>
+    <div class="invalid-feedback" *ngIf="fieldErrors['passportExpiry']">{{ fieldErrors['passportExpiry'] }}</div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-md-4">
+    <label class="form-label fw-semibold">Driving License</label>
+    <input type="text" class="form-control text-uppercase" [(ngModel)]="form.drivingLicense" name="drivingLicense"
+           maxlength="20" placeholder="e.g. MH1420110012345"
+           (blur)="toUpperCase('drivingLicense')"
+           [class.is-invalid]="!!fieldErrors['drivingLicense']">
+    <div class="invalid-feedback" *ngIf="fieldErrors['drivingLicense']">{{ fieldErrors['drivingLicense'] }}</div>
+  </div>
+
+</div>

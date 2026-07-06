@@ -1,0 +1,26 @@
+.page-container { padding: 24px; }
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.page-header h2 { font-size: 24px; font-weight: 700; margin: 0; }
+.balance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.balance-card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); border-top: 3px solid #4361ee; }
+.bal-type { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #6c757d; margin-bottom: 8px; }
+.bal-avail { font-size: 32px; font-weight: 700; color: #1a1a2e; }
+.bal-sub { font-size: 11px; color: #6c757d; }
+.bal-breakdown { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-size: 11px; color: #888; }
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; background: #f8f9fa; padding: 4px; border-radius: 8px; width: fit-content; }
+.tab { position: relative; padding: 8px 20px; border-radius: 6px; border: none; background: transparent; font-size: 14px; font-weight: 500; cursor: pointer; color: #6c757d; }
+.tab.active { background: #fff; color: #4361ee; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.badge-count { position: absolute; top: 4px; right: 4px; background: #dc3545; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+.table-card { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.06); overflow: hidden; }
+.table { margin: 0; }
+.table thead th { background: #f8f9fa; font-weight: 600; }
+.badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+.badge-type { background: #e3f2fd; color: #0d47a1; }
+.badge-pending { background: #fff3cd; color: #856404; }
+.badge-approved { background: #d4edda; color: #155724; }
+.badge-rejected { background: #f8d7da; color: #721c24; }
+.badge-cancelled { background: #e9ecef; color: #495057; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 999; }
+.modal-card { background: #fff; border-radius: 12px; padding: 28px; width: 500px; box-shadow: 0 8px 32px rgba(0,0,0,.15); }
+.modal-sm { width: 380px; }
+.modal-card h5 { font-weight: 700; margin-bottom: 20px; }

@@ -1,0 +1,467 @@
+// ── Design tokens (matching holiday component exactly) ────────────────────────
+$primary:       #4f46e5;
+$primary-light: #eef2ff;
+$success:       #10b981;
+$success-light: #d1fae5;
+$warning:       #f59e0b;
+$warning-light: #fef3c7;
+$danger:        #ef4444;
+$danger-light:  #fee2e2;
+$surface:       #ffffff;
+$bg:            #f1f5f9;
+$border:        #e2e8f0;
+$text:          #1e293b;
+$muted:         #64748b;
+$radius:        12px;
+$radius-sm:     8px;
+$shadow:        0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+
+:host {
+  display: block;
+  background: $bg;
+  min-height: 100%;
+  padding: 24px;
+}
+
+// ── Layout ────────────────────────────────────────────────────────────────────
+.reports-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+.report-main { width: 100%; }
+
+// ── Sub-report tabs ───────────────────────────────────────────────────────────
+.sub-report-tabs {
+  display: flex;
+  gap: 4px;
+  background: $surface;
+  border-radius: $radius;
+  border: 1px solid $border;
+  box-shadow: $shadow;
+  padding: 6px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.sub-tab-btn {
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: $muted;
+  transition: background .15s, color .15s;
+  white-space: nowrap;
+
+  &:hover { background: $bg; color: $text; }
+
+  &.active {
+    background: $primary;
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+.report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.report-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: $text;
+  margin: 0 0 2px;
+}
+
+.report-subtitle {
+  font-size: 13px;
+  color: $muted;
+  margin: 0;
+}
+
+.report-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-select {
+  padding: 7px 12px;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  background: $surface;
+  font-size: 13px;
+  color: $text;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s;
+  &:focus { border-color: $primary; }
+}
+
+.btn-export {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: $primary;
+  color: #fff;
+  border: none;
+  border-radius: $radius-sm;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity .15s;
+  &:hover { opacity: .88; }
+}
+
+// ── Stat cards ────────────────────────────────────────────────────────────────
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.stat-card {
+  background: $surface;
+  border-radius: $radius;
+  border: 1px solid $border;
+  box-shadow: $shadow;
+  padding: 18px 20px;
+  border-top: 3px solid var(--accent, #{$primary});
+}
+
+.stat-label {
+  font-size: 12px;
+  color: $muted;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 8px;
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: $text;
+  line-height: 1;
+}
+
+// ── Card ──────────────────────────────────────────────────────────────────────
+.card {
+  background: $surface;
+  border-radius: $radius;
+  border: 1px solid $border;
+  box-shadow: $shadow;
+  overflow: hidden;
+}
+
+.mt16 { margin-top: 16px; }
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid $border;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: $text;
+}
+
+// ── Badges ────────────────────────────────────────────────────────────────────
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 500;
+  background: $primary-light;
+  color: $primary;
+
+  &.badge-red   { background: $danger-light;  color: $danger;  }
+  &.badge-amber { background: $warning-light; color: darken($warning, 15%); }
+}
+
+// ── Table ─────────────────────────────────────────────────────────────────────
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  thead tr {
+    background: #f8fafc;
+  }
+
+  th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: $muted;
+    border-bottom: 1px solid $border;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px 16px;
+    color: $text;
+    border-bottom: 1px solid $border;
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    transition: background .12s;
+    &:hover { background: #f8fafc; }
+    &:last-child td { border-bottom: none; }
+  }
+
+  tfoot tr {
+    background: #f8fafc;
+    td { font-weight: 600; border-top: 2px solid $border; }
+  }
+
+  .muted { color: $muted; }
+  .small { font-size: 12px; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+// ── Chips ─────────────────────────────────────────────────────────────────────
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 500;
+  background: $primary-light;
+  color: $primary;
+
+  &.chip-green  { background: $success-light; color: darken($success, 5%);   }
+  &.chip-amber  { background: $warning-light; color: darken($warning, 15%);  }
+  &.chip-red    { background: $danger-light;  color: $danger;                }
+  &.aging-green { background: $success-light; color: darken($success, 5%);   }
+  &.aging-amber { background: $warning-light; color: darken($warning, 15%);  }
+  &.aging-red   { background: $danger-light;  color: $danger;                }
+}
+
+// ── Leave dot ─────────────────────────────────────────────────────────────────
+.leave-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+// ── Heat cell (absenteeism trend) ─────────────────────────────────────────────
+.trend-table td { text-align: center; }
+.heatcell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+// ── Leave trend bar chart ─────────────────────────────────────────────────────
+.type-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px 20px 0;
+}
+
+.type-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: $muted;
+  background: $bg;
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+.trend-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 20px;
+  height: 200px;
+}
+
+.trend-bar-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+
+.trend-bar-wrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 4px;
+}
+
+.trend-bar {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 4px 4px 0 0;
+  transition: height .4s ease;
+}
+
+.trend-bar-label {
+  font-size: 11px;
+  color: $muted;
+  margin-top: 4px;
+}
+
+.trend-bar-value {
+  font-size: 11px;
+  font-weight: 600;
+  color: $text;
+}
+
+// ── Pagination ────────────────────────────────────────────────────────────────
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 12px 20px;
+  background: $surface;
+  border-radius: $radius;
+  border: 1px solid $border;
+  box-shadow: $shadow;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.page-info {
+  font-size: 13px;
+  color: $muted;
+}
+
+.page-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  background: $surface;
+  font-size: 13px;
+  color: $text;
+  cursor: pointer;
+  transition: all .15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover:not(:disabled) { background: $primary-light; border-color: $primary; color: $primary; }
+  &.active { background: $primary; color: #fff; border-color: $primary; font-weight: 600; }
+  &:disabled { opacity: .4; cursor: not-allowed; }
+}
+
+.page-ellipsis {
+  color: $muted;
+  font-size: 13px;
+  padding: 0 2px;
+}
+
+// ── Skeleton / shimmer ────────────────────────────────────────────────────────
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.sk-card {
+  background: $surface;
+  border-radius: $radius;
+  border: 1px solid $border;
+  padding: 18px 20px;
+}
+
+.sk-line {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  height: 14px;
+  display: block;
+
+  &.w100 { width: 100%; }
+  &.w60  { width: 60%;  }
+  &.w40  { width: 40%;  }
+  &.w30  { width: 30%;  }
+  &.h28  { height: 28px; margin-top: 8px; }
+  &.mb8  { margin-bottom: 8px;  }
+  &.mb16 { margin-bottom: 16px; }
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 48px;
+  color: $border;
+  margin-bottom: 16px;
+}
+
+.empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: $text;
+  margin-bottom: 6px;
+}
+
+.empty-sub {
+  font-size: 13px;
+  color: $muted;
+}

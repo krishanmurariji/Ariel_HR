@@ -1,0 +1,4 @@
+image:
+  repository: "hr/angular"
+  tag: "latest"
+  pullPolicy: IfNotPresent

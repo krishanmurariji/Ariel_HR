@@ -1,0 +1,21 @@
+<nav aria-label="Pagination" class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3" *ngIf="showPagination">
+  <span class="text-muted small">Showing {{ rangeStart }}–{{ rangeEnd }} of {{ totalItems }}</span>
+  <ul class="pagination mb-0">
+    <li class="page-item" [class.disabled]="page === 0">
+      <button class="page-link" [disabled]="page === 0" (click)="goPage(page - 1)" aria-label="Previous page">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+    </li>
+    <ng-container *ngFor="let p of pages; let idx = index">
+      <li class="page-item disabled" *ngIf="idx > 0 && p !== pages[idx - 1] + 1"><span class="page-link">…</span></li>
+      <li class="page-item" [class.active]="p === page">
+        <button class="page-link" (click)="goPage(p)">{{ p + 1 }}</button>
+      </li>
+    </ng-container>
+    <li class="page-item" [class.disabled]="page === pages[pages.length - 1]">
+      <button class="page-link" [disabled]="page === pages[pages.length - 1]" (click)="goPage(page + 1)" aria-label="Next page">
+        <i class="fas fa-chevron-right"></i>
+      </button>
+    </li>
+  </ul>
+</nav>
