@@ -8,6 +8,11 @@
     <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
     <RootNamespace>Ariel.HR</RootNamespace>
     <PreserveCompilationReferences>true</PreserveCompilationReferences>
+    <!-- Workstation, non-concurrent GC: the default Server GC kept ~335 MB private memory after
+         warm-up versus ~226 MB (64-bit) / ~172 MB (32-bit) with these settings. Needed to fit
+         small hosting plans such as MonsterASP free (256 MB). See DEPLOYMENT.md. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(RunConfiguration)' == 'Ariel.HR.HttpApi.Host' " />
