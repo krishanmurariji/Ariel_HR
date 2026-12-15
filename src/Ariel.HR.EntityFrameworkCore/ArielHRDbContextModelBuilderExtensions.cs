@@ -97,7 +97,7 @@ namespace Ariel.HR.EntityFrameworkCore
                 b.Property(x => x.DocumentType).IsRequired().HasMaxLength(64);
                 b.Property(x => x.FileName).IsRequired().HasMaxLength(256);
                 b.Property(x => x.ContentType).IsRequired(false).HasMaxLength(100);
-                b.Property(x => x.FileContent).IsRequired(false).HasColumnType("varbinary(max)");
+                b.Property(x => x.FileContent).IsRequired(false); // byte[] -> varbinary(max) on SQL Server by default
                 b.HasIndex(x => x.EmployeeId);
             });
 

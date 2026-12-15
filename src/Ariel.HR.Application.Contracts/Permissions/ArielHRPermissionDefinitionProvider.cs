@@ -123,6 +123,11 @@ namespace Ariel.HR.Permissions
             assets.AddChild(ArielHRPermissions.Setup.Assets.Edit, L("Permission:Edit"));
             //assets.AddChild(ArielHRPermissions.Setup.Assets.Delete, L("Permission:Delete"));
 
+            var departments = setup.AddChild(ArielHRPermissions.Setup.Departments.Default, L("Permission:Departments"));
+            departments.AddChild(ArielHRPermissions.Setup.Departments.Create, L("Permission:Create"));
+            departments.AddChild(ArielHRPermissions.Setup.Departments.Edit, L("Permission:Edit"));
+            departments.AddChild(ArielHRPermissions.Setup.Departments.Delete, L("Permission:Delete"));
+
             #endregion
 
 

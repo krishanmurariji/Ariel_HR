@@ -12,7 +12,7 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Identity;
 using Volo.Abp.MultiTenancy;
 using Ariel.HR.MultiTenancy;
-using Volo.Saas.Tenants;
+using Volo.Abp.TenantManagement;
 
 namespace Ariel.HR.Data;
 

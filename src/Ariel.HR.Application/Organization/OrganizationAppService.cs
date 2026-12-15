@@ -2,10 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Ariel.HR.Employees;
 using Ariel.HR.Organizations.Dtos;
 using Ariel.HR.Permissions;
+using Ariel.HR.Recruitment;
 using Microsoft.AspNetCore.Authorization;
+using Volo.Abp;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 
 namespace Ariel.HR.Organizations
@@ -18,18 +22,33 @@ namespace Ariel.HR.Organizations
     ///   GET /api/app/organization/tree
     ///   GET /api/app/organization/{id}/roles
     ///   GET /api/app/organization/lookup
+    ///
+    /// Department management (replaces the ABP Commercial "Organization Units" page):
+    ///   POST   /api/app/organization              create
+    ///   PUT    /api/app/organization/{id}         rename
+    ///   DELETE /api/app/organization/{id}         delete (with its sub-departments)
+    ///   PUT    /api/app/organization/{id}/roles   set the designations of a department
     /// </summary>
     public class OrganizationAppService : ApplicationService, IOrganizationAppService
     {
         private readonly IOrganizationUnitRepository _ouRepository;
         private readonly IIdentityRoleRepository _roleRepository;
+        private readonly OrganizationUnitManager _ouManager;
+        private readonly IRepository<Employee, Guid> _employeeRepository;
+        private readonly IRepository<JobOpening, Guid> _jobOpeningRepository;
 
         public OrganizationAppService(
             IOrganizationUnitRepository ouRepository,
-            IIdentityRoleRepository roleRepository)
+            IIdentityRoleRepository roleRepository,
+            OrganizationUnitManager ouManager,
+            IRepository<Employee, Guid> employeeRepository,
+            IRepository<JobOpening, Guid> jobOpeningRepository)
         {
             _ouRepository = ouRepository;
             _roleRepository = roleRepository;
+            _ouManager = ouManager;
+            _employeeRepository = employeeRepository;
+            _jobOpeningRepository = jobOpeningRepository;
         }
 
         // ─────────────────────────────────────────────────────────────────────────
@@ -143,6 +162,108 @@ namespace Ariel.HR.Organizations
                 .OrderBy(r => r.DisplayName)
                 .ToList();
         }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // POST /api/app/organization
+        // ─────────────────────────────────────────────────────────────────────────
+        [Authorize(ArielHRPermissions.Setup.Departments.Create)]
+        public async Task<OrganizationLookupDto> CreateAsync(CreateDepartmentDto input)
+        {
+            if (input.ParentId.HasValue)
+            {
+                await _ouRepository.GetAsync(input.ParentId.Value); // 404 if the parent doesn't exist
+            }
+
+            var ou = new OrganizationUnit(
+                GuidGenerator.Create(),
+                input.DisplayName.Trim(),
+                input.ParentId,
+                CurrentTenant.Id);
+
+            // Assigns the hierarchical Code and rejects duplicate names under the same parent.
+            await _ouManager.CreateAsync(ou);
+            await CurrentUnitOfWork!.SaveChangesAsync();
+
+            return ToLookupDto(ou);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // PUT /api/app/organization/{id}
+        // ─────────────────────────────────────────────────────────────────────────
+        [Authorize(ArielHRPermissions.Setup.Departments.Edit)]
+        public async Task<OrganizationLookupDto> UpdateAsync(Guid id, UpdateDepartmentDto input)
+        {
+            var ou = await _ouRepository.GetAsync(id);
+            ou.DisplayName = input.DisplayName.Trim();
+
+            await _ouManager.UpdateAsync(ou);
+
+            return ToLookupDto(ou);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // DELETE /api/app/organization/{id}
+        //
+        // Deletes the department and all of its sub-departments. Refused while any
+        // employee or job opening still points at one of them, so no record is left
+        // with a dangling DepartmentId.
+        // ─────────────────────────────────────────────────────────────────────────
+        [Authorize(ArielHRPermissions.Setup.Departments.Delete)]
+        public async Task DeleteAsync(Guid id)
+        {
+            var ou = await _ouRepository.GetAsync(id);
+            var descendants = await _ouRepository.GetAllChildrenWithParentCodeAsync(ou.Code, ou.Id);
+
+            var ids = descendants.Select(d => d.Id).Append(ou.Id).ToList();
+
+            var employeeCount = await _employeeRepository.CountAsync(
+                e => e.DepartmentId.HasValue && ids.Contains(e.DepartmentId.Value));
+            var jobOpeningCount = await _jobOpeningRepository.CountAsync(
+                j => ids.Contains(j.DepartmentId));
+
+            if (employeeCount > 0 || jobOpeningCount > 0)
+            {
+                throw new UserFriendlyException(
+                    $"\"{ou.DisplayName}\" can't be deleted: it (or one of its sub-departments) is still used by " +
+                    $"{employeeCount} employee(s) and {jobOpeningCount} job opening(s). Move them to another department first.");
+            }
+
+            // Also removes sub-departments and their member/role links.
+            await _ouManager.DeleteAsync(id);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // PUT /api/app/organization/{id}/roles
+        //
+        // Replaces the set of designations (roles) assigned DIRECTLY to this
+        // department. Descendant departments keep their own assignments.
+        // ─────────────────────────────────────────────────────────────────────────
+        [Authorize(ArielHRPermissions.Setup.Departments.Edit)]
+        public async Task UpdateRolesAsync(Guid id, UpdateDepartmentDesignationsDto input)
+        {
+            var ou = await _ouRepository.GetAsync(id, includeDetails: true);
+
+            var desired = (input.RoleIds ?? new List<Guid>()).ToHashSet();
+            var current = ou.Roles.Select(r => r.RoleId).ToHashSet();
+
+            foreach (var roleId in desired.Except(current))
+            {
+                await _ouManager.AddRoleToOrganizationUnitAsync(roleId, id);
+            }
+
+            foreach (var roleId in current.Except(desired))
+            {
+                await _ouManager.RemoveRoleFromOrganizationUnitAsync(roleId, id);
+            }
+        }
+
+        private static OrganizationLookupDto ToLookupDto(OrganizationUnit ou) => new()
+        {
+            Id = ou.Id,
+            DisplayName = ou.DisplayName,
+            ParentId = ou.ParentId,
+            Code = ou.Code
+        };
 
         // ─────────────────────────────────────────────────────────────────────────
         // Private: recursive tree builder

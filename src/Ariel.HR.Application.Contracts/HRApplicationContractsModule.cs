@@ -4,12 +4,7 @@ using Volo.Abp.PermissionManagement;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.Identity;
-using Volo.Abp.AuditLogging;
-using Volo.Abp.LanguageManagement;
-using Volo.Abp.TextTemplateManagement;
-using Volo.Saas.Host;
-using Volo.Abp.Gdpr;
-using Volo.Abp.OpenIddict;
+using Volo.Abp.TenantManagement;
 
 namespace Ariel.HR;
 
@@ -18,14 +13,8 @@ namespace Ariel.HR;
     typeof(AbpFeatureManagementApplicationContractsModule),
     typeof(AbpSettingManagementApplicationContractsModule),
     typeof(AbpIdentityApplicationContractsModule),
-    typeof(AbpAccountPublicApplicationContractsModule),
-    typeof(AbpAccountAdminApplicationContractsModule),
-    typeof(SaasHostApplicationContractsModule),
-    typeof(AbpAuditLoggingApplicationContractsModule),
-    typeof(AbpOpenIddictProApplicationContractsModule),
-    typeof(TextTemplateManagementApplicationContractsModule),
-    typeof(LanguageManagementApplicationContractsModule),
-    typeof(AbpGdprApplicationContractsModule),
+    typeof(AbpAccountApplicationContractsModule),
+    typeof(AbpTenantManagementApplicationContractsModule),
     typeof(AbpPermissionManagementApplicationContractsModule)
 )]
 public class HRApplicationContractsModule : AbpModule

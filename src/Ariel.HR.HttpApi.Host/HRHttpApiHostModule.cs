@@ -3,10 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Google;
-using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
-using Microsoft.AspNetCore.Authentication.Twitter;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -33,9 +29,8 @@ using Volo.Abp.UI.Navigation.Urls;
 using Volo.Abp.VirtualFileSystem;
 using Volo.Abp.AspNetCore.Mvc.UI.Bundling;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
-using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonX;
-using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonX.Bundling;
-using Volo.Abp.LeptonX.Shared;
+using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite;
+using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite.Bundling;
 using Microsoft.AspNetCore.Hosting;
 using Volo.Abp.AspNetCore.Serilog;
 using Volo.Abp.Identity;
@@ -43,23 +38,18 @@ using Volo.Abp.OpenIddict;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.Studio.Client.AspNetCore;
 using Volo.Abp.Security.Claims;
-using Volo.Abp.Account.Public.Web.ExternalProviders;
-using Volo.Abp.Account.Public.Web;
-using Volo.Abp.Account.Public.Web.Impersonation;
-using Volo.Saas.Host;
 
 namespace Ariel.HR;
 
 [DependsOn(
     typeof(HRHttpApiModule),
     typeof(AbpStudioClientAspNetCoreModule),
-    typeof(AbpAspNetCoreMvcUiLeptonXThemeModule),
+    typeof(AbpAspNetCoreMvcUiLeptonXLiteThemeModule),
     typeof(AbpAutofacModule),
     typeof(AbpAspNetCoreMultiTenancyModule),
     typeof(HRApplicationModule),
     typeof(HREntityFrameworkCoreModule),
-    typeof(AbpAccountPublicWebImpersonationModule),
-    typeof(AbpAccountPublicWebOpenIddictModule),
+    typeof(AbpAccountWebOpenIddictModule),
     typeof(AbpSwashbuckleModule),
     typeof(AbpAspNetCoreSerilogModule)
     )]
@@ -132,21 +122,10 @@ public class HRHttpApiHostModule : AbpModule
         ConfigureUrls(configuration);
         ConfigureBundles(hostingEnvironment);
         ConfigureConventionalControllers();
-        ConfigureExternalProviders(context);
-        ConfigureImpersonation(context, configuration);
         ConfigureHealthChecks(context);
         ConfigureSwagger(context, configuration);
         ConfigureVirtualFileSystem(context);
         ConfigureCors(context, configuration);
-        ConfigureTheme();
-    }
-    
-    private void ConfigureTheme()
-    {
-        Configure<LeptonXThemeOptions>(options =>
-        {
-            options.DefaultStyle = LeptonXStyleNames.System;
-        });
     }
 
     private void ConfigureStudio(IHostEnvironment hostingEnvironment)
@@ -176,7 +155,6 @@ public class HRHttpApiHostModule : AbpModule
             options.Applications["MVC"].RootUrl = configuration["App:SelfUrl"];
             options.Applications["Angular"].RootUrl = configuration["App:AngularUrl"];
             options.Applications["Angular"].Urls[AccountUrlNames.PasswordReset] = "account/reset-password";
-            options.Applications["Angular"].Urls[AccountUrlNames.EmailConfirmation] = "account/email-confirmation";
             options.RedirectAllowedUrls.AddRange(configuration["App:RedirectAllowedUrls"]?.Split(',') ?? Array.Empty<string>());
         });
     }
@@ -186,7 +164,7 @@ public class HRHttpApiHostModule : AbpModule
         Configure<AbpBundlingOptions>(options =>
         {
             options.StyleBundles.Configure(
-                LeptonXThemeBundles.Styles.Global,
+                LeptonXLiteThemeBundles.Styles.Global,
                 bundle =>
                 {
                     bundle.AddFiles("/global-styles.css");
@@ -194,7 +172,7 @@ public class HRHttpApiHostModule : AbpModule
             );
 
             options.ScriptBundles.Configure(
-                LeptonXThemeBundles.Scripts.Global,
+                LeptonXLiteThemeBundles.Scripts.Global,
                 bundle =>
                 {
                     bundle.AddFiles("/global-scripts.js");
@@ -269,63 +247,6 @@ public class HRHttpApiHostModule : AbpModule
         });
     }
     
-    private void ConfigureExternalProviders(ServiceConfigurationContext context)
-    {
-        context.Services.AddAuthentication()
-            .AddGoogle(GoogleDefaults.AuthenticationScheme, options =>
-            {
-                options.ClaimActions.MapJsonKey(AbpClaimTypes.Picture, "picture");
-            })
-            .WithDynamicOptions<GoogleOptions, GoogleHandler>(
-                GoogleDefaults.AuthenticationScheme,
-                options =>
-                {
-                    options.WithProperty(x => x.ClientId);
-                    options.WithProperty(x => x.ClientSecret, isSecret: true);
-                }
-            )
-            .AddMicrosoftAccount(MicrosoftAccountDefaults.AuthenticationScheme, options =>
-            {
-                //Personal Microsoft accounts as an example.
-                options.AuthorizationEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
-                options.TokenEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
-
-                options.ClaimActions.MapCustomJson("picture", _ => "https://graph.microsoft.com/v1.0/me/photo/$value");
-                options.SaveTokens = true;
-            })
-            .WithDynamicOptions<MicrosoftAccountOptions, MicrosoftAccountHandler>(
-                MicrosoftAccountDefaults.AuthenticationScheme,
-                options =>
-                {
-                    options.WithProperty(x => x.ClientId);
-                    options.WithProperty(x => x.ClientSecret, isSecret: true);
-                }
-            )
-            .AddTwitter(TwitterDefaults.AuthenticationScheme, options =>
-            {
-                options.ClaimActions.MapJsonKey(AbpClaimTypes.Picture, "profile_image_url_https");
-                options.RetrieveUserDetails = true;
-            })
-            .WithDynamicOptions<TwitterOptions, TwitterHandler>(
-                TwitterDefaults.AuthenticationScheme,
-                options =>
-                {
-                    options.WithProperty(x => x.ConsumerKey);
-                    options.WithProperty(x => x.ConsumerSecret, isSecret: true);
-                }
-            );
-    }
-
-    private void ConfigureImpersonation(ServiceConfigurationContext context, IConfiguration configuration)
-    {
-        context.Services.Configure<AbpAccountOptions>(options =>
-        {
-            options.TenantAdminUserName = "admin";
-            options.ImpersonationTenantPermission = SaasHostPermissions.Tenants.Impersonation;
-            options.ImpersonationUserPermission = IdentityPermissions.Users.Impersonation;
-        });
-    }
-
     private void ConfigureHealthChecks(ServiceConfigurationContext context)
     {
         context.Services.AddHRHealthChecks();

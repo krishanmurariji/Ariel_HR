@@ -5,9 +5,9 @@ using Volo.Abp.TextTemplating;
 namespace Ariel.HR.Emails
 {
     /// <summary>
-    /// Registers ArielHR email templates with ABP's Text Template Management module.
-    /// After registration the templates appear in Administration → Text Templates
-    /// and can be edited (and reset to defaults) through the admin UI.
+    /// Registers ArielHR email templates with ABP's text templating system (Scriban).
+    /// The template bodies live in /EmailTemplates/*.tpl (embedded resources of this
+    /// assembly); edit those files and redeploy to change an email.
     ///
     /// Each template uses the standard ABP email layout so it inherits the same
     /// header/footer styling as system emails (password reset, invite, etc.).

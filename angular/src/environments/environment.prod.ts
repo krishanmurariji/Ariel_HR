@@ -9,10 +9,6 @@ const oAuthConfig = {
   responseType: 'code',
   scope: 'offline_access HR',
   requireHttps: true,
-  impersonation: {
-    tenantImpersonation: true,
-    userImpersonation: true,
-  }
 };
 
 export const environment = {
@@ -26,10 +22,6 @@ export const environment = {
     default: {
       url: 'https://localhost:44338',
       rootNamespace: 'Ariel.HR',
-    },
-    AbpAccountPublic: {
-      url: oAuthConfig.issuer,
-      rootNamespace: 'AbpAccountPublic',
     },
   },
   remoteEnv: {
