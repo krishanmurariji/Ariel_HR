@@ -54,3 +54,23 @@
     background-image: url('assets/images/getting-started/x.svg');
   }
 }
+
+// ── LeptonX Lite colour fix ──────────────────────────────────────────────────
+// LeptonX Lite ships only "bootstrap-dim.css", whose light palette sets
+// --bs-body-bg to #161616 (the colour of the dark frame around the page) while
+// every text colour stays dark. Anything painted with --bs-body-bg (our cards,
+// panels, tables, toasts, the inverted attendance tooltip) came out black, with
+// black text. Restore the normal light value wherever app content is drawn.
+// The dark frame itself is unaffected: the theme sets body/frame colours directly.
+:root:not([data-bs-theme='dark']) {
+  .lpx-content-container,
+  .modal,
+  .offcanvas,
+  .toast,
+  .popover,
+  .dropdown-menu,
+  .cdk-overlay-container {
+    --bs-body-bg: #ffffff;
+    --bs-body-bg-rgb: 255, 255, 255;
+  }
+}
