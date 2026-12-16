@@ -373,6 +373,7 @@ namespace Ariel.HR.Payroll
         private static PayslipDetailDto MapSlipToDetailDto(Payslip p, Employee? emp) => new PayslipDetailDto
         {
             Id               = p.Id,
+            CreationTime     = p.CreationTime,
             PayrollRunId     = p.PayrollRunId,
             EmployeeId       = p.EmployeeId,
             EmployeeName     = emp?.FullName ?? "Unknown",
