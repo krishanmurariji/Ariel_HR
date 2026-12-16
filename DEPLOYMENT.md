@@ -1,0 +1,249 @@
+# Deploying Ariel HR
+
+## Option 1 (automatic): GitHub Actions, one MonsterASP site
+
+`.github/workflows/deploy-monsterasp.yml` builds the Angular app, puts it inside the API's `wwwroot`,
+publishes the API and uploads it to MonsterASP with Web Deploy. It runs on every push to `master`
+and can be started by hand from the **Actions** tab. Everything is served from
+`https://ariel-hr.runasp.net` (the address is set in `src/Ariel.HR.HttpApi.Host/appsettings.Production.json`
+and `angular/src/environments/environment.prod.ts`).
+
+The database is created and updated when the site starts (`App:MigrateDatabaseOnStartup` in
+`appsettings.Production.json`), so the DbMigrator and remote database access are not needed.
+
+Repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `WEBSITE_NAME` | MonsterASP site name, e.g. `site118036` |
+| `SERVER_COMPUTER_NAME` | Web Deploy server, e.g. `site118036.siteasp.net` |
+| `SERVER_USERNAME` / `SERVER_PASSWORD` | Web Deploy login (Deploy → Visual Studio access → Enabled) |
+| `DB_CONNECTION_STRING` | The database's **local** connection string, with the password |
+| `CERT_PASSPHRASE` | Passphrase of `openiddict.pfx` |
+| `OPENIDDICT_PFX_BASE64` | Optional. `openiddict.pfx` as base64 (see section 3); without it a new certificate is made on each deploy and users must log in again |
+| `STRING_ENCRYPTION_PASSPHRASE` | Optional but recommended. Never change it after go-live |
+
+To get the certificate as base64 after creating it (section 3):
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("src\Ariel.HR.HttpApi.Host\openiddict.pfx")) | Set-Clipboard
+```
+
+## Option 2 (manual): MonsterASP API + Cloudflare Pages
+
+The API (`src/Ariel.HR.HttpApi.Host`) goes to **MonsterASP.NET** (free plan, IIS + SQL Server).
+The Angular app (`angular/`) goes to **Cloudflare Pages**.
+
+```
+Browser ──> https://<project>.pages.dev      (Cloudflare Pages: static Angular files)
+   │
+   └──────> https://<site>.runasp.net        (MonsterASP: API + login pages + database)
+```
+
+Throughout this guide:
+
+| Placeholder | Example | Where it comes from |
+|---|---|---|
+| `<site>.runasp.net` | `site12345.runasp.net` | MonsterASP, when you create the website |
+| `<project>.pages.dev` | `ariel-hr.pages.dev` | Cloudflare, from the Pages project name |
+
+Both addresses must be written **exactly** (scheme + host, no trailing slash) everywhere below.
+Login breaks if one of them is spelled differently in one place.
+
+---
+
+## 1. What you need
+
+- .NET 10 SDK and Node.js 22 (or newer LTS) on your PC.
+- A MonsterASP.NET account (free plan) and a Cloudflare account.
+- The code pushed to GitHub if you want Cloudflare to build it automatically (step 7, option A).
+
+## 2. Create the website and database on MonsterASP
+
+1. Control Panel → **Websites** → create a website. Note its address `<site>.runasp.net`.
+2. Control Panel → **Databases** → create an **MSSQL** database.
+3. Open the database → **Users** → **Connection string** next to the user. Copy both:
+   - **Local** connection string: used by the website (step 6).
+   - **Remote** connection string (server name contains `public`): used from your PC (step 4).
+4. In the same place, switch **Remote access** to **Enabled** and use **Test connection**.
+   After repeated wrong passwords your IP is blocked for 24 hours, so copy it carefully.
+5. Optional, if offered: under **Scripting → ASP.NET / .NET**, choose a **32-bit** application pool.
+   In local tests it lowered the API's memory from ~225 MB to ~172 MB (the free plan has 256 MB).
+
+## 3. Create the production secrets (once)
+
+Do **not** reuse the values in `src/Ariel.HR.HttpApi.Host/appsettings.json`: they are in git history.
+Keep the three values below in a password manager.
+
+```powershell
+# Two random passphrases
+[guid]::NewGuid().ToString()   # -> certificate passphrase
+[guid]::NewGuid().ToString()   # -> string-encryption passphrase
+```
+
+Create the token-signing certificate `openiddict.pfx` (10 years). Run from the repository root:
+
+```powershell
+$pass = Read-Host "Certificate passphrase"
+$cert = New-SelfSignedCertificate -Subject "CN=Ariel HR OpenIddict" `
+  -CertStoreLocation Cert:\CurrentUser\My -KeyAlgorithm RSA -KeyLength 2048 `
+  -KeyExportPolicy Exportable -KeyUsage DigitalSignature,KeyEncipherment `
+  -NotAfter (Get-Date).AddYears(10)
+Export-PfxCertificate -Cert $cert -FilePath src\Ariel.HR.HttpApi.Host\openiddict.pfx `
+  -Password (ConvertTo-SecureString $pass -AsPlainText -Force)
+Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"   # it only needs to live in the file
+```
+
+- `openiddict.pfx` is in `.gitignore`. Back it up with the passphrase: if it is lost, everyone has to log in again.
+- When the file exists, the build copies it into the publish output (see the `.csproj`).
+- The string-encryption passphrase encrypts settings stored in the database (for example the SMTP password).
+  **Never change it after go-live**, or those settings can no longer be read.
+
+## 4. Create the database tables (DbMigrator, from your PC)
+
+```powershell
+$env:ConnectionStrings__Default = '<Remote connection string from step 2>'
+$env:OpenIddict__Applications__HR_App__RootUrl = 'https://<project>.pages.dev'
+$env:OpenIddict__Applications__HR_Swagger__RootUrl = 'https://<site>.runasp.net/'
+dotnet run --project src\Ariel.HR.DbMigrator -c Release
+```
+
+This creates all tables, the `admin` user (password `1q2w3E*`, change it in step 8) and the login clients
+for the two addresses. Run it again after every release that adds a migration, and whenever one of the
+two addresses changes (it updates the clients in place).
+
+Close this PowerShell window afterwards so the connection string doesn't stay in the session.
+
+## 5. Publish the API
+
+```powershell
+dotnet publish src\Ariel.HR.HttpApi.Host -c Release -o publish\api
+Test-Path publish\api\openiddict.pfx    # must print True
+```
+
+Upload the **contents** of `publish\api` (≈130 MB, ≈280 files) into the site's `wwwroot`, using one of:
+
+- **Web Deploy (Visual Studio):** Control Panel → Websites → your site → **Deploy** → enable WebDeploy →
+  **Download publish profile**. In Visual Studio: right-click `Ariel.HR.HttpApi.Host` → Publish →
+  Import profile → select the file → Publish.
+- **FTPS/SFTP:** Control Panel → **Deploy** → *FTP / SFTP access* card for server, port, login and password.
+  Use FTPS or SFTP, not plain FTP. Stop the site first (or upload an `app_offline.htm`) or files that are
+  in use can't be replaced.
+
+`publish\` is not committed. Delete it when you're done: it contains the certificate.
+
+## 6. Configure the website (environment variables)
+
+Control Panel → Websites → your site → **Scripting → Environment variables**. Add each, then **Restart application**.
+
+| Name | Value |
+|---|---|
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `ConnectionStrings__Default` | *Local* connection string from step 2 |
+| `App__SelfUrl` | `https://<site>.runasp.net` |
+| `App__AngularUrl` | `https://<project>.pages.dev` |
+| `App__CorsOrigins` | `https://<project>.pages.dev` |
+| `App__RedirectAllowedUrls` | `https://<project>.pages.dev` |
+| `AuthServer__Authority` | `https://<site>.runasp.net` |
+| `AuthServer__CertificatePassPhrase` | certificate passphrase from step 3 |
+| `StringEncryption__DefaultPassPhrase` | string-encryption passphrase from step 3 |
+
+These override `appsettings.json`, so no secret has to be in a file on the server or in git.
+Don't create `appsettings.secrets.json` in `src/Ariel.HR.HttpApi.Host` or `src/Ariel.HR.DbMigrator`.
+It would be published, and it is loaded *after* environment variables, so its values would win.
+
+**HTTPS:** on the free plan HTTPS is switched on by MonsterASP support. After the first upload, open a
+ticket (Control Panel → Support) asking for HTTPS on `<site>.runasp.net`. Once it works, enable
+**HTTPS Redirect** on the HTTPS page. Login does not work over plain HTTP, and that is intended.
+
+Check the API:
+
+| URL | Expected |
+|---|---|
+| `https://<site>.runasp.net/health-status` | `Healthy` |
+| `https://<site>.runasp.net/.well-known/openid-configuration` | JSON whose `issuer` is `https://<site>.runasp.net/` |
+| `https://<site>.runasp.net/Account/Login` | the login page |
+
+## 7. Deploy the Angular app to Cloudflare Pages
+
+First set the API address. In `angular/src/environments/environment.prod.ts` change the one line:
+
+```ts
+const apiUrl = 'https://<site>.runasp.net';
+```
+
+The app's own address is read from the browser at runtime, so nothing else needs to change.
+
+**Option A: build from GitHub (rebuilds on every push).** Commit and push the change, then in Cloudflare:
+Workers & Pages → Create → Pages → **Connect to Git** → pick the repository and branch, and set:
+
+| Setting | Value |
+|---|---|
+| Framework preset | None |
+| Root directory | `angular` |
+| Build command | `npm run build` |
+| Build output directory | `dist/HR/browser` |
+| Environment variable (optional) | `NODE_VERSION` = `22` |
+
+`angular/.npmrc` (`legacy-peer-deps=true`) is picked up by npm during the build. Without it the install fails.
+
+**Option B: upload a local build (no Git needed).**
+
+```powershell
+cd angular
+npm ci
+npm run build
+npx wrangler pages deploy dist/HR/browser --project-name <project>
+```
+
+Or create the project with **Upload assets** and drag the `dist/HR/browser` folder in.
+
+No `_redirects` file is needed. When a project has no top-level `404.html`, Pages answers unknown paths such
+as `/identity/users` with `index.html`, and Angular routes them.
+
+If Cloudflare gives the project a different address than you planned, use the real one: update the three
+`App__*` URL variables (step 6) and re-run DbMigrator (step 4) with it.
+
+## 8. First login
+
+1. Open `https://<project>.pages.dev`. It redirects to the API's login page.
+2. Log in as `admin` / `1q2w3E*`, then **change the password immediately** (user menu → My account).
+3. Create tenants under Administration → Tenant management.
+
+New employee accounts also start with the password `1q2w3E*` (`EmployeeConsts.DefaultInitialPassword`).
+Ask people to change it at first login, or change that constant before going live.
+
+## 9. Releasing updates
+
+- **API:** `dotnet publish` (step 5) → upload with `app_offline.htm` in place → remove it.
+  `openiddict.pfx` must still be in `src/Ariel.HR.HttpApi.Host` when you publish.
+- **Database changes:** re-run DbMigrator (step 4) *before* uploading an API that needs the new migration.
+- **Angular:** push (option A) or run the option B commands again.
+
+## 10. Limits and troubleshooting
+
+**Memory (free plan: 256 MB).** The API uses workstation garbage collection (set in the `.csproj`).
+Measured locally after a warm-up: ~225 MB private memory (64-bit), ~172 MB (32-bit), compared with ~335 MB under
+the default settings. That is close to the limit. If the site keeps restarting or returns 503 under use,
+it needs a bigger plan.
+
+**Cold starts.** After an idle period the first request can take 10+ seconds while the API starts.
+
+**E-mail.** The free plan does not include e-mail sending. Password-reset and other e-mails need an external
+SMTP service, configured under Administration → Settings → Emailing.
+
+**Custom domain.** On MonsterASP custom domains are a paid feature, so the API stays on `runasp.net`.
+You can add a custom domain to the Cloudflare Pages project. Then use it everywhere `<project>.pages.dev`
+appears: the three `App__*` URLs and the DbMigrator `HR_App` RootUrl.
+
+| Symptom | Likely cause |
+|---|---|
+| HTTP 500.30 / "failed to start" | Wrong `AuthServer__CertificatePassPhrase`, `openiddict.pfx` missing from `wwwroot`, or a bad connection string. In `web.config` set `stdoutLogEnabled="true"`, restart, and read `wwwroot/Logs/` (also check `Logs/logs.txt`). Set it back to `false` afterwards. |
+| Login ends on an error page (`/Error?httpStatusCode=400`) | The app's address doesn't match the `HR_App` RootUrl. Re-run DbMigrator with the exact address. |
+| Browser console: CORS error | `App__CorsOrigins` doesn't exactly match the app's address (`https://`, no trailing slash). |
+| App stuck on a blank page after login | `apiUrl` in `environment.prod.ts` is wrong, or the API isn't on HTTPS yet. |
+| `Login failed for user` / IP blocked | Wrong database password. After repeated failures the IP is blocked for 24 hours. |
+
+Before inviting real users, consider these existing points in the code:
+- The organization read endpoints (`/api/app/organization/...`) don't require login.
+- `/health-ui` shows the database health status to anyone.

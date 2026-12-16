@@ -1,21 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RestService, ConfigStateService } from '@abp/ng.core';
-
-// Mirrors Volo.Abp.Account.ProfilePictureSourceDto — same DTO the app's own
-// topbar avatar (Lepton theme) and the reporting-hierarchy page already use.
-interface ProfilePictureSourceDto {
-  type: 0 | 1 | 2; // None | Gravatar | Image
-  source?: string;
-  fileContent?: string;
-}
-
-function pictureSourceToUrl(dto: ProfilePictureSourceDto | null | undefined): string | null {
-  if (!dto) return null;
-  if (dto.type === 1 && dto.source) return dto.source;
-  if (dto.type === 2 && dto.fileContent) return `data:image/png;base64,${dto.fileContent}`;
-  return null;
-}
+import { RestService } from '@abp/ng.core';
 
 @Component({
   selector: 'app-my-profile',
@@ -27,6 +12,8 @@ export class MyProfileComponent implements OnInit {
   loading = true;
   loadError = '';
   profile: any = null;
+  // Profile pictures came from the ABP Commercial Account module (/api/account/profile-picture).
+  // With the open-source Account module there is no picture API, so the template shows initials.
   profilePictureUrl: string | null = null;
 
   activeTab = 'overview';
@@ -39,7 +26,7 @@ export class MyProfileComponent implements OnInit {
     { key: 'assets',       label: 'Assets',      icon: 'fa-laptop' },
   ];
 
-  constructor(private rest: RestService, private configState: ConfigStateService) {}
+  constructor(private rest: RestService) {}
 
   ngOnInit(): void {
     this.load();
@@ -53,22 +40,11 @@ export class MyProfileComponent implements OnInit {
         next: (r: any) => {
           this.profile = r;
           this.loading = false;
-          this.loadProfilePicture();
         },
         error: (err: any) => {
           this.loading = false;
           this.loadError = err?.error?.error?.message || 'Could not load your profile.';
         }
-      });
-  }
-
-  private loadProfilePicture(): void {
-    const userId = this.configState.getOne('currentUser')?.id;
-    if (!userId) return;
-    this.rest.request<any, ProfilePictureSourceDto>({ method: 'GET', url: `/api/account/profile-picture/${userId}` })
-      .subscribe({
-        next: (r) => { this.profilePictureUrl = pictureSourceToUrl(r); },
-        error: () => { this.profilePictureUrl = null; }
       });
   }
 

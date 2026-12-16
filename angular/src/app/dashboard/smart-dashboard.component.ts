@@ -6,8 +6,8 @@ import { HostDashboardComponent } from './host-dashboard/host-dashboard.componen
 
 /**
  * Smart router component:
- * - When running in HOST context (no active tenant) → shows the ABP HostDashboardComponent
- *   with audit-log and SaaS widgets.
+ * - When running in HOST context (no active tenant) → shows the HostDashboardComponent
+ *   (tenant overview).
  * - When running in TENANT context → shows the custom HRMS DashboardComponent.
  */
 @Component({

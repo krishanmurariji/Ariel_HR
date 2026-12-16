@@ -1,5 +1,4 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { GdprCookieConsentComponent } from '@volo/abp.ng.gdpr/config';
 import { DynamicLayoutComponent, LocalizationService, RoutesService } from '@abp/ng.core';
 import { LoaderBarComponent } from '@abp/ng.theme.shared';
 
@@ -8,9 +7,8 @@ import { LoaderBarComponent } from '@abp/ng.theme.shared';
   template: `
     <abp-loader-bar />
     <abp-dynamic-layout />
-    <abp-gdpr-cookie-consent />
   `,
-  imports: [LoaderBarComponent, DynamicLayoutComponent, GdprCookieConsentComponent],
+  imports: [LoaderBarComponent, DynamicLayoutComponent],
 })
 export class AppComponent implements OnInit {
   private localization = inject(LocalizationService);
@@ -25,11 +23,11 @@ export class AppComponent implements OnInit {
     
     // 1. Rename nav-menu items (route names are rendered as literal strings,
     //    so this is independent of the localization system).
-    // Rename and add icons for Identity Management built-in items
-    this.routes.patch('AbpIdentity::OrganizationUnits', { name: 'Departments',  iconClass: 'fas fa-sitemap' });
+    // Rename and add icons for Identity Management built-in items.
+    // (Departments are managed in Setup → Departments — the Organization Units
+    //  page was part of the commercial Identity Pro module.)
     this.routes.patch('AbpIdentity::Roles',             { name: 'Designations', iconClass: 'fas fa-id-badge' });
     this.routes.patch('AbpIdentity::Users',             { iconClass: 'fas fa-users' });
-    this.routes.patch('AbpIdentity::SecurityLogs',      { iconClass: 'fas fa-shield-alt' });
 
     // 2. Override localization keys used inside the grid pages (page titles,
     //    column headers, dialog labels, etc.).

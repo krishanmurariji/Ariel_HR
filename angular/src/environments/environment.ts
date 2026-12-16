@@ -12,10 +12,6 @@ const oAuthConfig = {
   // Refresh the access token when 75% of its lifetime has elapsed
   // (i.e. after ~45 min for a 1-hour token) so it never reaches expiry mid-session.
   timeoutFactor: 0.75,
-  impersonation: {
-    tenantImpersonation: true,
-    userImpersonation: true,
-  }
 };
 
 export const environment = {
@@ -29,10 +25,6 @@ export const environment = {
     default: {
       url: 'https://localhost:44338',
       rootNamespace: 'Ariel.HR',
-    },
-    AbpAccountPublic: {
-      url: oAuthConfig.issuer,
-      rootNamespace: 'AbpAccountPublic',
     },
   },
 } as Environment;

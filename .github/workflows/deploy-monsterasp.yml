@@ -1,0 +1,157 @@
+name: Deploy to MonsterASP
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-monsterasp
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    env:
+      HOST_PROJECT: src/Ariel.HR.HttpApi.Host
+      PUBLISH_DIR: ${{ github.workspace }}\publish
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets
+        shell: pwsh
+        env:
+          WEBSITE_NAME: ${{ secrets.WEBSITE_NAME }}
+          SERVER_COMPUTER_NAME: ${{ secrets.SERVER_COMPUTER_NAME }}
+          SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+          DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
+          CERT_PASSPHRASE: ${{ secrets.CERT_PASSPHRASE }}
+        run: |
+          $names = 'WEBSITE_NAME','SERVER_COMPUTER_NAME','SERVER_USERNAME','SERVER_PASSWORD',
+                   'DB_CONNECTION_STRING','CERT_PASSPHRASE'
+          $missing = $names | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
+          if ($missing) {
+            Write-Error "Missing repository secrets: $($missing -join ', '). Add them under Settings > Secrets and variables > Actions."
+            exit 1
+          }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: angular/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # ---------- Angular front end ----------
+      - name: Build Angular
+        working-directory: angular
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npx ng build --configuration production
+
+      - name: Copy Angular build into the API's wwwroot
+        shell: pwsh
+        run: Copy-Item -Path angular/dist/HR/browser/* -Destination "$env:HOST_PROJECT/wwwroot" -Recurse -Force
+
+      # ---------- .NET API ----------
+      - name: Create OpenIddict signing certificate
+        shell: pwsh
+        env:
+          CERT_PASSPHRASE: ${{ secrets.CERT_PASSPHRASE }}
+          OPENIDDICT_PFX_BASE64: ${{ secrets.OPENIDDICT_PFX_BASE64 }}
+        run: |
+          $pfxPath = Join-Path $env:GITHUB_WORKSPACE "$env:HOST_PROJECT/openiddict.pfx"
+          if ($env:OPENIDDICT_PFX_BASE64) {
+            # Same certificate on every deploy: users stay logged in across deploys.
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:OPENIDDICT_PFX_BASE64))
+            Write-Host "Using openiddict.pfx from the OPENIDDICT_PFX_BASE64 secret."
+          } else {
+            # No stored certificate: make a new one (users must log in again after this deploy).
+            $cert = New-SelfSignedCertificate -Subject "CN=Ariel HR OpenIddict" `
+              -CertStoreLocation Cert:\CurrentUser\My -KeyAlgorithm RSA -KeyLength 2048 `
+              -KeyExportPolicy Exportable -KeyUsage DigitalSignature,KeyEncipherment `
+              -NotAfter (Get-Date).AddYears(10)
+            Export-PfxCertificate -Cert $cert -FilePath $pfxPath `
+              -Password (ConvertTo-SecureString $env:CERT_PASSPHRASE -AsPlainText -Force) | Out-Null
+            Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
+            Write-Warning "OPENIDDICT_PFX_BASE64 is not set: generated a new certificate for this deploy."
+          }
+
+      - name: Publish API
+        shell: pwsh
+        run: dotnet publish "$env:HOST_PROJECT/Ariel.HR.HttpApi.Host.csproj" -c Release -o "$env:PUBLISH_DIR"
+
+      - name: Write appsettings.secrets.json
+        shell: pwsh
+        env:
+          DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
+          CERT_PASSPHRASE: ${{ secrets.CERT_PASSPHRASE }}
+          STRING_ENCRYPTION_PASSPHRASE: ${{ secrets.STRING_ENCRYPTION_PASSPHRASE }}
+        run: |
+          $secrets = [ordered]@{
+            ConnectionStrings = [ordered]@{ Default = $env:DB_CONNECTION_STRING }
+            AuthServer        = [ordered]@{ CertificatePassPhrase = $env:CERT_PASSPHRASE }
+          }
+          if ($env:STRING_ENCRYPTION_PASSPHRASE) {
+            $secrets.StringEncryption = [ordered]@{ DefaultPassPhrase = $env:STRING_ENCRYPTION_PASSPHRASE }
+          } else {
+            Write-Warning "STRING_ENCRYPTION_PASSPHRASE is not set: using the passphrase committed in appsettings.json."
+          }
+          $secrets | ConvertTo-Json -Depth 5 | Set-Content -Path "$env:PUBLISH_DIR/appsettings.secrets.json" -Encoding utf8
+          if (-not (Test-Path "$env:PUBLISH_DIR/openiddict.pfx")) { Write-Error "openiddict.pfx missing from publish output"; exit 1 }
+          if (-not (Test-Path "$env:PUBLISH_DIR/wwwroot/index.html")) { Write-Error "Angular index.html missing from publish output"; exit 1 }
+
+      # ---------- Deploy with Web Deploy ----------
+      - name: Ensure Web Deploy is installed
+        shell: pwsh
+        run: |
+          $msdeploy = "C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          if (-not (Test-Path $msdeploy)) { choco install webdeploy -y --no-progress }
+          if (-not (Test-Path $msdeploy)) { Write-Error "msdeploy.exe not found"; exit 1 }
+
+      - name: Deploy to MonsterASP
+        shell: pwsh
+        env:
+          WEBSITE_NAME: ${{ secrets.WEBSITE_NAME }}
+          SERVER_COMPUTER_NAME: ${{ secrets.SERVER_COMPUTER_NAME }}
+          SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          $msdeploy = "C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+
+          # Accept "site123.siteasp.net", "https://site123.siteasp.net" or "...:8172".
+          $serverHost = $env:SERVER_COMPUTER_NAME.Trim() -replace '^https?://', '' -replace '/.*$', '' -replace ':\d+$', ''
+          $computerName = "https://${serverHost}:8172/msdeploy.axd?site=$($env:WEBSITE_NAME)"
+
+          $arguments = @(
+            '-verb:sync',
+            '-allowUntrusted',
+            "-source:contentPath=$($env:PUBLISH_DIR)",
+            "-dest:contentPath=$($env:WEBSITE_NAME),computerName=$computerName,username=$($env:SERVER_USERNAME),password=$($env:SERVER_PASSWORD),authType=Basic",
+            '-enableRule:AppOffline',
+            '-enableRule:DoNotDeleteRule',
+            '-skip:Directory=\\Logs$',
+            '-retryAttempts:3',
+            '-retryInterval:3000'
+          )
+          & $msdeploy @arguments
+          if ($LASTEXITCODE -ne 0) { Write-Error "Web Deploy failed with exit code $LASTEXITCODE"; exit $LASTEXITCODE }
+
+      - name: Smoke test
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Start-Sleep -Seconds 20
+          foreach ($path in '/', '/health-status', '/.well-known/openid-configuration') {
+            try {
+              $r = Invoke-WebRequest -Uri "https://ariel-hr.runasp.net$path" -UseBasicParsing -TimeoutSec 120
+              Write-Host "$path -> $($r.StatusCode)"
+            } catch {
+              Write-Warning "$path -> $($_.Exception.Message)"
+            }
+          }

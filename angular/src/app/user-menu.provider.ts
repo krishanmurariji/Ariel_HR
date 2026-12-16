@@ -3,15 +3,14 @@ import { Router } from '@angular/router';
 import { UserMenuService } from '@abp/ng.theme.shared';
 
 // Registered as an app initializer — NOT from a component's ngOnInit — so this item is added
-// to UserMenuService in the same bootstrap phase LeptonX uses to register its own built-in
-// account-dropdown items (Sessions, External Logins, Linked Accounts, etc. — see
-// LEPTON_X_USER_MENU_PROVIDERS inside provideThemeLeptonX()). Adding it later from a component
+// to UserMenuService in the same bootstrap phase LeptonX Lite uses to register its own built-in
+// account-dropdown items (My Account, Logout — see LEPTON_X_USER_MENU_PROVIDERS inside
+// provideThemeLeptonX() in @abp/ng.theme.lepton-x). Adding it later from a component
 // loses the race against the dropdown's initial render and the item silently never shows up.
 //
-// IMPORTANT: the dropdown only ever reads `item.textTemplate.{icon,text}` (see
-// AbpSettingsService.setUserMenuGroups() in @volosoft/abp.ng.theme.lepton-x) — every built-in
-// item (Sessions, MyAccount, etc.) sets `textTemplate`, none use the generic NavItem `name`/`icon`
-// fields. Using `name`/`icon` here silently renders a blank, invisible row instead of erroring.
+// IMPORTANT: the dropdown only ever reads `item.textTemplate.{icon,text}` — every built-in
+// item sets `textTemplate`, none use the generic NavItem `name`/`icon` fields.
+// Using `name`/`icon` here silently renders a blank, invisible row instead of erroring.
 export const USER_MENU_PROVIDER = provideAppInitializer(() => {
   const userMenu = inject(UserMenuService);
   const router = inject(Router);

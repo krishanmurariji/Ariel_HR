@@ -1,18 +1,22 @@
 import { Environment } from '@abp/ng.core';
 
-const baseUrl = 'http://localhost:4200';
+// Address of the deployed API (the MonsterASP site), without a trailing slash.
+// This is the only value to change before a production build - see DEPLOYMENT.md.
+const apiUrl = 'https://ariel-hr.runasp.net';
+
+// The address the app itself is served from (Cloudflare Pages URL or your custom domain),
+// read at runtime so the same build works on *.pages.dev and on a custom domain.
+// Login only works from an address that is in the API's App__CorsOrigins and
+// App__RedirectAllowedUrls and is the HR_App RootUrl given to DbMigrator.
+const baseUrl = window.location.origin;
 
 const oAuthConfig = {
-  issuer: 'https://localhost:44338/',
+  issuer: `${apiUrl}/`,
   redirectUri: baseUrl,
   clientId: 'HR_App',
   responseType: 'code',
   scope: 'offline_access HR',
   requireHttps: true,
-  impersonation: {
-    tenantImpersonation: true,
-    userImpersonation: true,
-  }
 };
 
 export const environment = {
@@ -24,16 +28,8 @@ export const environment = {
   oAuthConfig,
   apis: {
     default: {
-      url: 'https://localhost:44338',
+      url: apiUrl,
       rootNamespace: 'Ariel.HR',
     },
-    AbpAccountPublic: {
-      url: oAuthConfig.issuer,
-      rootNamespace: 'AbpAccountPublic',
-    },
   },
-  remoteEnv: {
-    url: '/getEnvConfig',
-    mergeStrategy: 'deepmerge'
-  }
 } as Environment;

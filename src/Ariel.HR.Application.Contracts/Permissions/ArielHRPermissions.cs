@@ -149,6 +149,16 @@ namespace Ariel.HR.Permissions
                 public const string Edit    = Default + ".Edit";
                 public const string Delete  = Default + ".Delete";
             }
+
+            // Departments = ABP Organization Units. Replaces the commercial
+            // Identity Pro "Organization Units" management page.
+            public static class Departments
+            {
+                public const string Default = "ArielHR.Setup.Departments";
+                public const string Create  = Default + ".Create";
+                public const string Edit    = Default + ".Edit";
+                public const string Delete  = Default + ".Delete";
+            }
         }
 
         public static class Helpdesk

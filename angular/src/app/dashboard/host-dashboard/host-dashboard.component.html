@@ -1,46 +1,48 @@
 <abp-page [title]="'::Menu:Dashboard' | abpLocalization">
-  <div class="card">
-    <div class="card-body">
-      <form [formGroup]="formFilters" (ngSubmit)="refresh()">
-        <div id="datepicker" class="input-daterange row align-items-center justify-content-center">
-          <div class="col-12 col-lg-auto col-md-6 mb-3 mb-lg-0">
-            <abp-date-range-picker
-              formControlName="times"
-              id="times"
-              [labelText]="'::Date' | abpLocalization"
-              startDateProp="fromDate"
-              endDateProp="toDate"
-            />
-          </div>
-          <div class="col-12 col-lg-2 col-md-12">
-            <button type="submit" class="btn btn-primary btn-block">
-              <i class="fa fa-refresh me-1" aria-hidden="true"></i>
-              <span>{{ 'AbpAuditLogging::Refresh' | abpLocalization }}</span>
-            </button>
+  @if (canManageTenants) {
+    <div class="row g-3">
+      <div class="col-12 col-lg-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted small text-uppercase mb-1">Tenants</div>
+            <div class="display-6 fw-semibold mb-2">{{ loading ? '…' : totalTenants }}</div>
+            <a routerLink="/tenant-management/tenants" class="small">
+              Manage tenants <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
+            </a>
           </div>
         </div>
-      </form>
+      </div>
+
+      <div class="col-12 col-lg-8">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="card-title mb-0">Latest tenants</h6>
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="refresh()" [disabled]="loading">
+                <i class="fa fa-refresh me-1" aria-hidden="true"></i>Refresh
+              </button>
+            </div>
+
+            @if (loadError) {
+              <div class="text-danger small">{{ loadError }}</div>
+            } @else if (!loading && tenants.length === 0) {
+              <div class="text-muted small">No tenants yet.</div>
+            } @else {
+              <ul class="list-group list-group-flush">
+                @for (t of tenants; track t.id) {
+                  <li class="list-group-item px-0">
+                    <i class="fas fa-building text-muted me-2" aria-hidden="true"></i>{{ t.name }}
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
-
-  <div id="DashboardWidgetsArea">
-    <div class="row">
-      <div class="col col-md-12 col-lg-6" *abpPermission="'AuditLogging.AuditLogs'">
-        <abp-error-rate-widget #errorRateWidget [height]="250" />
-      </div>
-
-      <div class="col col-md-12 col-lg-6" *abpPermission="'AuditLogging.AuditLogs'">
-        <abp-average-execution-duration-widget #averageExecutionDurationWidget [height]="250" />
-      </div>
-
-      <div class="col col-md-12 col-lg-6" *abpPermission="'Saas.Tenants'">
-        <abp-editions-usage-widget #editionsUsageWidget [height]="250" />
-      </div>
-
-      <div class="col col-md-12 col-lg-6" *abpPermission="'Saas.Tenants'">
-        <abp-latest-tenants-widget #latestTenantsWidget [minHeight]="250" />
-      </div>
-
+  } @else {
+    <div class="card">
+      <div class="card-body text-muted">Welcome to Ariel HR.</div>
     </div>
-  </div>
+  }
 </abp-page>

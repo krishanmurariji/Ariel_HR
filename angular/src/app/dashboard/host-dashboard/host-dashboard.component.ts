@@ -1,87 +1,67 @@
-import { AfterViewInit, Component, ViewChild, inject } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import {
-  NgbDateAdapter,
-  NgbDateNativeAdapter,
-  NgbDatepickerModule,
-} from '@ng-bootstrap/ng-bootstrap';
-import { LocalizationPipe, PermissionDirective } from '@abp/ng.core';
+import { Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LocalizationPipe, PermissionService, RestService } from '@abp/ng.core';
 import { PageComponent } from '@abp/ng.components/page';
-import { DateRangePickerComponent } from '@volo/abp.commercial.ng.ui';
-import {
-  AverageExecutionDurationWidgetComponent,
-  ErrorRateWidgetComponent,
-} from '@volo/abp.ng.audit-logging';
-import { EditionsUsageWidgetComponent, LatestTenantsWidgetComponent } from '@volo/abp.ng.saas';
 
-const now = new Date();
-const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+interface TenantSummary {
+  id: string;
+  name: string;
+}
 
+const TENANTS_POLICY = 'AbpTenantManagement.Tenants';
+
+/**
+ * Dashboard shown in the HOST context (no active tenant).
+ *
+ * The previous version used ABP Commercial widgets (audit-log charts, SaaS
+ * editions/tenants widgets, commercial date-range picker). This version only
+ * uses the open-source Tenant Management API.
+ */
 @Component({
   selector: 'app-host-dashboard',
   standalone: true,
   templateUrl: './host-dashboard.component.html',
-  imports: [
-    AverageExecutionDurationWidgetComponent,
-    ErrorRateWidgetComponent,
-    EditionsUsageWidgetComponent,
-    LatestTenantsWidgetComponent,
-    FormsModule,
-    ReactiveFormsModule,
-    NgbDatepickerModule,
-    PageComponent,
-    DateRangePickerComponent,
-    PermissionDirective,
-    LocalizationPipe,
-  ],
-  providers: [{ provide: NgbDateAdapter, useClass: NgbDateNativeAdapter }],
+  imports: [RouterLink, PageComponent, LocalizationPipe],
 })
+export class HostDashboardComponent implements OnInit {
+  private rest = inject(RestService);
+  private permission = inject(PermissionService);
 
-export class HostDashboardComponent implements AfterViewInit {
-  fb = inject(FormBuilder);
+  canManageTenants = false;
+  tenants: TenantSummary[] = [];
+  totalTenants = 0;
+  loading = false;
+  loadError = '';
 
-  @ViewChild('errorRateWidget', { static: false })
-  errorRateWidget: ErrorRateWidgetComponent;
-
-  @ViewChild('averageExecutionDurationWidget', { static: false })
-  averageExecutionDurationWidget: AverageExecutionDurationWidgetComponent;
-
-  @ViewChild('editionsUsageWidget', { static: false })
-  editionsUsageWidget: EditionsUsageWidgetComponent;
-
-  @ViewChild('latestTenantsWidget', { static: false })
-  latestTenantsWidget: LatestTenantsWidgetComponent;
-
-  toDate = now;
-  fromDate = oneMonthAgo;
-
-  formFilters = this.fb.group({
-    times: [
-      {
-        fromDate: this.fromDate,
-        toDate: this.toDate,
-      },
-    ],
-  });
-  
-  ngAfterViewInit() {
-    this.refresh();
+  ngOnInit() {
+    this.canManageTenants = this.permission.getGrantedPolicy(TENANTS_POLICY);
+    if (this.canManageTenants) {
+      this.refresh();
+    }
   }
 
   refresh() {
-    const { fromDate, toDate } = {
-      ...this.formFilters.value.times,
-    };
-
-    const startDate = this.convertToString(fromDate);
-    const endDate = this.convertToString(toDate);
-    this.errorRateWidget?.draw({ startDate, endDate });
-    this.averageExecutionDurationWidget?.draw({ startDate, endDate });
-    this.editionsUsageWidget?.draw();
-    this.latestTenantsWidget?.draw();
-  }
-  
-  private convertToString(value: Date): string {
-    return value ? value.toLocalISOString() : '';
+    this.loading = true;
+    this.loadError = '';
+    this.rest
+      .request<any, { totalCount: number; items: TenantSummary[] }>(
+        {
+          method: 'GET',
+          url: '/api/multi-tenancy/tenants',
+          params: { maxResultCount: 10, sorting: 'creationTime desc' },
+        },
+        { skipHandleError: true },
+      )
+      .subscribe({
+        next: r => {
+          this.tenants = r?.items ?? [];
+          this.totalTenants = r?.totalCount ?? 0;
+          this.loading = false;
+        },
+        error: () => {
+          this.loading = false;
+          this.loadError = 'Could not load tenants.';
+        },
+      });
   }
 }

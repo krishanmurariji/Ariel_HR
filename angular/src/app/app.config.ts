@@ -2,20 +2,13 @@ import { provideAbpCore, withOptions } from '@abp/ng.core';
 import { provideAbpOAuth } from '@abp/ng.oauth';
 import { provideSettingManagementConfig } from '@abp/ng.setting-management/config';
 import { provideFeatureManagementConfig } from '@abp/ng.feature-management';
-import { provideAbpThemeShared,withValidationBluePrint,withHttpErrorConfig} from '@abp/ng.theme.shared';
-import { provideIdentityConfig } from '@volo/abp.ng.identity/config';
-import { provideCommercialUiConfig } from '@volo/abp.commercial.ng.ui/config';
-import { provideAccountAdminConfig } from '@volo/abp.ng.account/admin/config';
-import { provideAccountPublicConfig } from '@volo/abp.ng.account/public/config';
-import { provideGdprConfig, withCookieConsentOptions } from '@volo/abp.ng.gdpr/config';
-import { provideAuditLoggingConfig } from '@volo/abp.ng.audit-logging/config';
-import { provideLanguageManagementConfig } from '@volo/abp.ng.language-management/config';
-import { registerLocale } from '@volo/abp.ng.language-management/locale';
-import { provideSaasConfig } from '@volo/abp.ng.saas/config';
-import { provideTextTemplateManagementConfig } from '@volo/abp.ng.text-template-management/config';
-import { provideOpeniddictproConfig } from '@volo/abp.ng.openiddictpro/config';
-import { HttpErrorComponent, provideThemeLeptonX } from '@volosoft/abp.ng.theme.lepton-x';
-import { provideSideMenuLayout } from '@volosoft/abp.ng.theme.lepton-x/layouts';
+import { registerLocaleForEsBuild } from '@abp/ng.core/locale';
+import { provideAbpThemeShared, withValidationBluePrint } from '@abp/ng.theme.shared';
+import { provideAccountConfig } from '@abp/ng.account/config';
+import { provideIdentityConfig } from '@abp/ng.identity/config';
+import { provideTenantManagementConfig } from '@abp/ng.tenant-management/config';
+import { provideThemeLeptonX } from '@abp/ng.theme.lepton-x';
+import { provideSideMenuLayout } from '@abp/ng.theme.lepton-x/layouts';
 import { provideLogo, withEnvironmentOptions } from "@abp/ng.theme.shared";
 import { ApplicationConfig } from '@angular/core';
 import { provideAnimations } from '@angular/platform-browser/animations';
@@ -37,7 +30,7 @@ export const appConfig: ApplicationConfig = {
     provideAbpCore(
       withOptions({
         environment,
-        registerLocaleFn: registerLocale(),
+        registerLocaleFn: registerLocaleForEsBuild(),
       }),
     ),
     provideAbpOAuth(),
@@ -45,35 +38,16 @@ export const appConfig: ApplicationConfig = {
     APP_ROUTE_PROVIDER,
     provideSettingManagementConfig(),
     provideFeatureManagementConfig(),
-    provideAccountAdminConfig(),
-    provideAccountPublicConfig(),
-    provideCommercialUiConfig(),
+    provideAccountConfig(),
+    provideTenantManagementConfig(),
     provideThemeLeptonX(),
-		provideSideMenuLayout(),
+    provideSideMenuLayout(),
     USER_MENU_PROVIDER,
     provideAbpThemeShared(
-      withHttpErrorConfig({
-        errorScreen: {
-          component: HttpErrorComponent,
-          forWhichErrors: [401, 403, 404, 500],
-          hideCloseIcon: false,
-        },
-      }),
       withValidationBluePrint({
         wrongPassword: 'Please choose 1q2w3E*',
       }),
     ),
     provideLogo(withEnvironmentOptions(environment)),
-    provideGdprConfig(
-      withCookieConsentOptions({
-        cookiePolicyUrl: '/gdpr-cookie-consent/cookie',
-        privacyPolicyUrl: '/gdpr-cookie-consent/privacy',
-      }),
-    ),
-    provideLanguageManagementConfig(),
-    provideSaasConfig(),
-    provideAuditLoggingConfig(),
-    provideOpeniddictproConfig(),
-    provideTextTemplateManagementConfig(),
   ]
 };
