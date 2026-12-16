@@ -48,6 +48,8 @@ Log in with tenant **Ariel** selected (the "switch tenant" link on the login pag
 | `karan.singh@arielhr.demo` | `1q2w3E*` | Software Engineer, self-service only |
 
 Every demo employee is `firstname.lastname@arielhr.demo` with the same password.
+Those passwords are the public framework default: on a hosted site set `App__DemoUserPassword` before the first
+start, change the `admin` password after logging in, and see the hardening checklist in the [README](README.md#4-security).
 Seeding runs once: if the Ariel tenant already has employees it is skipped. Set `App:SeedDemoData` to
 `false` once real data is entered.
 
