@@ -12,8 +12,17 @@ using Volo.Abp.Uow;
 
 namespace Ariel.HR.Data;
 
+/* NOTE: there is intentionally no TenantCreatedEto handler.
+ * The open-source Tenant Management module's TenantAppService.CreateAsync already
+ * seeds the new tenant (admin user, role, permissions) inside the create request,
+ * and a newly created tenant has no separate connection string yet. Handling
+ * TenantCreatedEto here seeded the same data a second time in a separate
+ * transaction, which blocked on the still-open create transaction until the SQL
+ * command timed out (tenant creation took ~30s and logged an error).
+ * Tenants that get their own database are migrated + seeded by the
+ * TenantConnectionStringUpdatedEto handler below.
+ */
 public class HRTenantDatabaseMigrationHandler :
-    IDistributedEventHandler<TenantCreatedEto>,
     IDistributedEventHandler<TenantConnectionStringUpdatedEto>,
     IDistributedEventHandler<ApplyDatabaseMigrationsEto>,
     ITransientDependency
@@ -39,19 +48,6 @@ public class HRTenantDatabaseMigrationHandler :
         _dataSeeder = dataSeeder;
         _tenantStore = tenantStore;
         _logger = logger;
-    }
-
-    public async Task HandleEventAsync(TenantCreatedEto eventData)
-    {
-        await MigrateAndSeedForTenantAsync(
-            eventData.Id,
-            eventData.Properties.GetOrDefault("AdminEmail") ?? HRConsts.AdminEmailDefaultValue,
-            eventData.Properties.GetOrDefault("AdminPassword") ?? HRConsts.AdminPasswordDefaultValue
-        );
-
-        // NOTE: "Abp.Mailing.Smtp.UseHostSettings" was removed in ABP 10.x.
-        // Tenants automatically fall back to host-level SMTP settings when no
-        // tenant-level overrides are stored, so no explicit call is needed here.
     }
 
     public async Task HandleEventAsync(TenantConnectionStringUpdatedEto eventData)

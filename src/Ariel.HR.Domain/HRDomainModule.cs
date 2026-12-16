@@ -16,11 +16,8 @@ using Volo.Abp.BackgroundJobs;
 using Volo.Abp.Emailing;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.Identity;
-using Volo.Abp.Commercial.SuiteTemplates;
-using Volo.Abp.LanguageManagement;
-using Volo.Abp.TextTemplateManagement;
-using Volo.Saas;
-using Volo.Abp.Gdpr;
+using Volo.Abp.TenantManagement;
+using Volo.Abp.TextTemplating.Scriban;
 
 namespace Ariel.HR;
 
@@ -34,13 +31,10 @@ namespace Ariel.HR;
     typeof(AbpPermissionManagementDomainOpenIddictModule),
     typeof(AbpSettingManagementDomainModule),
     typeof(AbpEmailingModule),
-    typeof(AbpIdentityProDomainModule),
-    typeof(AbpOpenIddictProDomainModule),
-    typeof(SaasDomainModule),
-    typeof(TextTemplateManagementDomainModule),
-    typeof(LanguageManagementDomainModule),
-    typeof(VoloAbpCommercialSuiteTemplatesModule),
-    typeof(AbpGdprDomainModule),
+    typeof(AbpTextTemplatingScribanModule),
+    typeof(AbpIdentityDomainModule),
+    typeof(AbpOpenIddictDomainModule),
+    typeof(AbpTenantManagementDomainModule),
     typeof(BlobStoringDatabaseDomainModule)
     )]
 public class HRDomainModule : AbpModule

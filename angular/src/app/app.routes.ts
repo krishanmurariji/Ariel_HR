@@ -97,15 +97,19 @@ export const APP_ROUTES: Routes = [
     loadChildren: () => import('./shifts/shifts.routes').then(m => m.SHIFTS_ROUTES),
   },
 
-  { path: 'account',               loadChildren: () => import('@volo/abp.ng.account/public').then(m => m.createRoutes()) },
-  { path: 'identity',              loadChildren: () => import('@volo/abp.ng.identity').then(m => m.createRoutes()) },
-  { path: 'audit-logs',            loadChildren: () => import('@volo/abp.ng.audit-logging').then(m => m.createRoutes()) },
-  { path: 'language-management',   loadChildren: () => import('@volo/abp.ng.language-management').then(m => m.createRoutes()) },
-  { path: 'saas',                  loadChildren: () => import('@volo/abp.ng.saas').then(m => m.createRoutes()) },
-  { path: 'openiddict',            loadChildren: () => import('@volo/abp.ng.openiddictpro').then(m => m.createRoutes()) },
-  { path: 'text-template-management', loadChildren: () => import('@volo/abp.ng.text-template-management').then(m => m.createRoutes()) },
+  // ── SETUP — Departments (ABP Organization Units, tenant only) ────────────
+  {
+    path: 'departments',
+    canActivate: [authGuard, permissionGuard],
+    data: { requiredPolicy: 'HR.Dashboard.Tenant && ArielHR.Setup.Departments' },
+    loadChildren: () => import('./departments/departments.routes').then(m => m.DEPARTMENTS_ROUTES),
+  },
+
+  // ── ABP (open-source) modules ─────────────────────────────────────────────
+  { path: 'account',               loadChildren: () => import('@abp/ng.account').then(m => m.createRoutes()) },
+  { path: 'identity',              loadChildren: () => import('@abp/ng.identity').then(m => m.createRoutes()) },
+  { path: 'tenant-management',     loadChildren: () => import('@abp/ng.tenant-management').then(m => m.createRoutes()) },
   { path: 'setting-management',    loadChildren: () => import('@abp/ng.setting-management').then(m => m.createRoutes()) },
-  { path: 'gdpr',                  loadChildren: () => import('@volo/abp.ng.gdpr').then(m => m.createRoutes()) },
   { path: 'gdpr-cookie-consent',   loadChildren: () => import('./gdpr-cookie-consent/gdpr-cookie-consent.routes').then(m => m.GDPR_COOKIE_CONSENT_ROUTES) },
 
   // Catch-all

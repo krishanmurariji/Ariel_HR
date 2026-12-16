@@ -28,11 +28,9 @@ jobs:
           SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
           DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
           CERT_PASSPHRASE: ${{ secrets.CERT_PASSPHRASE }}
-          ABP_NUGET_TOKEN: ${{ secrets.ABP_NUGET_TOKEN }}
-          ABP_LICENSE_CODE: ${{ secrets.ABP_LICENSE_CODE }}
         run: |
           $names = 'WEBSITE_NAME','SERVER_COMPUTER_NAME','SERVER_USERNAME','SERVER_PASSWORD',
-                   'DB_CONNECTION_STRING','CERT_PASSPHRASE','ABP_NUGET_TOKEN','ABP_LICENSE_CODE'
+                   'DB_CONNECTION_STRING','CERT_PASSPHRASE'
           $missing = $names | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
           if ($missing) {
             Write-Error "Missing repository secrets: $($missing -join ', '). Add them under Settings > Secrets and variables > Actions."
@@ -61,20 +59,28 @@ jobs:
         run: Copy-Item -Path angular/dist/HR/browser/* -Destination "$env:HOST_PROJECT/wwwroot" -Recurse -Force
 
       # ---------- .NET API ----------
-      - name: Configure ABP commercial NuGet feed
-        shell: pwsh
-        env:
-          ABP_NUGET_TOKEN: ${{ secrets.ABP_NUGET_TOKEN }}
-        run: |
-          # The placeholder test feed has no credentials and would fail restore.
-          dotnet nuget remove source github-mud-test --configfile NuGet.Config
-          dotnet nuget update source nuget.abp.io --source "https://nuget.abp.io/$env:ABP_NUGET_TOKEN/v3/index.json" --configfile NuGet.Config
-
       - name: Create OpenIddict signing certificate
         shell: pwsh
         env:
           CERT_PASSPHRASE: ${{ secrets.CERT_PASSPHRASE }}
-        run: dotnet dev-certs https -v -ep "$env:HOST_PROJECT/openiddict.pfx" -p "$env:CERT_PASSPHRASE"
+          OPENIDDICT_PFX_BASE64: ${{ secrets.OPENIDDICT_PFX_BASE64 }}
+        run: |
+          $pfxPath = Join-Path $env:GITHUB_WORKSPACE "$env:HOST_PROJECT/openiddict.pfx"
+          if ($env:OPENIDDICT_PFX_BASE64) {
+            # Same certificate on every deploy: users stay logged in across deploys.
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:OPENIDDICT_PFX_BASE64))
+            Write-Host "Using openiddict.pfx from the OPENIDDICT_PFX_BASE64 secret."
+          } else {
+            # No stored certificate: make a new one (users must log in again after this deploy).
+            $cert = New-SelfSignedCertificate -Subject "CN=Ariel HR OpenIddict" `
+              -CertStoreLocation Cert:\CurrentUser\My -KeyAlgorithm RSA -KeyLength 2048 `
+              -KeyExportPolicy Exportable -KeyUsage DigitalSignature,KeyEncipherment `
+              -NotAfter (Get-Date).AddYears(10)
+            Export-PfxCertificate -Cert $cert -FilePath $pfxPath `
+              -Password (ConvertTo-SecureString $env:CERT_PASSPHRASE -AsPlainText -Force) | Out-Null
+            Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
+            Write-Warning "OPENIDDICT_PFX_BASE64 is not set: generated a new certificate for this deploy."
+          }
 
       - name: Publish API
         shell: pwsh
@@ -85,12 +91,16 @@ jobs:
         env:
           DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
           CERT_PASSPHRASE: ${{ secrets.CERT_PASSPHRASE }}
-          ABP_LICENSE_CODE: ${{ secrets.ABP_LICENSE_CODE }}
+          STRING_ENCRYPTION_PASSPHRASE: ${{ secrets.STRING_ENCRYPTION_PASSPHRASE }}
         run: |
           $secrets = [ordered]@{
-            AbpLicenseCode    = $env:ABP_LICENSE_CODE
             ConnectionStrings = [ordered]@{ Default = $env:DB_CONNECTION_STRING }
             AuthServer        = [ordered]@{ CertificatePassPhrase = $env:CERT_PASSPHRASE }
+          }
+          if ($env:STRING_ENCRYPTION_PASSPHRASE) {
+            $secrets.StringEncryption = [ordered]@{ DefaultPassPhrase = $env:STRING_ENCRYPTION_PASSPHRASE }
+          } else {
+            Write-Warning "STRING_ENCRYPTION_PASSPHRASE is not set: using the passphrase committed in appsettings.json."
           }
           $secrets | ConvertTo-Json -Depth 5 | Set-Content -Path "$env:PUBLISH_DIR/appsettings.secrets.json" -Encoding utf8
           if (-not (Test-Path "$env:PUBLISH_DIR/openiddict.pfx")) { Write-Error "openiddict.pfx missing from publish output"; exit 1 }

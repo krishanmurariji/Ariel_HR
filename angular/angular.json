@@ -84,107 +84,56 @@
                 "bundleName": "ng-zorro-antd-tree"
               },
               {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/font-bundle.css",
-                "inject": false,
-                "bundleName": "font-bundle"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/font-bundle.rtl.css",
-                "inject": false,
-                "bundleName": "font-bundle.rtl"
-              },
-              {
-                "input": "node_modules/@volosoft/abp.ng.theme.lepton-x/assets/css/abp-bundle.css",
-                "inject": false,
-                "bundleName": "abp-bundle"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/dark.css",
-                "inject": false,
-                "bundleName": "dark"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/light.css",
-                "inject": false,
-                "bundleName": "light"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/dim.css",
-                "inject": false,
-                "bundleName": "dim"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/bootstrap-dim.css",
-                "inject": false,
-                "bundleName": "bootstrap-dim"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/bootstrap-dark.css",
-                "inject": false,
-                "bundleName": "bootstrap-dark"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/bootstrap-light.css",
-                "inject": false,
-                "bundleName": "bootstrap-light"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/ng-bundle.css",
+                "input": "node_modules/@volo/ngx-lepton-x.lite/assets/css/ng-bundle.css",
                 "inject": false,
                 "bundleName": "ng-bundle"
               },
               {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/side-menu/layout-bundle.css",
+                "input": "node_modules/@volo/ngx-lepton-x.lite/assets/css/side-menu/layout-bundle.css",
                 "inject": false,
                 "bundleName": "layout-bundle"
               },
               {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/dark.rtl.css",
+                "input": "node_modules/@abp/ng.theme.lepton-x/assets/css/abp-bundle.css",
                 "inject": false,
-                "bundleName": "dark.rtl"
+                "bundleName": "abp-bundle"
               },
               {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/light.rtl.css",
+                "input": "node_modules/@volo/ngx-lepton-x.lite/assets/css/bootstrap-dim.css",
                 "inject": false,
-                "bundleName": "light.rtl"
+                "bundleName": "bootstrap-dim"
               },
               {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/dim.rtl.css",
+                "input": "node_modules/@volo/ngx-lepton-x.lite/assets/css/font-bundle.css",
                 "inject": false,
-                "bundleName": "dim.rtl"
+                "bundleName": "font-bundle"
               },
               {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/bootstrap-dim.rtl.css",
-                "inject": false,
-                "bundleName": "bootstrap-dim.rtl"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/bootstrap-dark.rtl.css",
-                "inject": false,
-                "bundleName": "bootstrap-dark.rtl"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/bootstrap-light.rtl.css",
-                "inject": false,
-                "bundleName": "bootstrap-light.rtl"
-              },
-              {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/ng-bundle.rtl.css",
+                "input": "node_modules/@volo/ngx-lepton-x.lite/assets/css/ng-bundle.rtl.css",
                 "inject": false,
                 "bundleName": "ng-bundle.rtl"
               },
               {
-                "input": "node_modules/@volosoft/ngx-lepton-x/assets/css/side-menu/layout-bundle.rtl.css",
+                "input": "node_modules/@volo/ngx-lepton-x.lite/assets/css/side-menu/layout-bundle.rtl.css",
                 "inject": false,
                 "bundleName": "layout-bundle.rtl"
               },
               {
-                "input": "node_modules/@volosoft/abp.ng.theme.lepton-x/assets/css/abp-bundle.rtl.css",
+                "input": "node_modules/@abp/ng.theme.lepton-x/assets/css/abp-bundle.rtl.css",
                 "inject": false,
                 "bundleName": "abp-bundle.rtl"
               },
+              {
+                "input": "node_modules/@volo/ngx-lepton-x.lite/assets/css/bootstrap-dim.rtl.css",
+                "inject": false,
+                "bundleName": "bootstrap-dim.rtl"
+              },
+              {
+                "input": "node_modules/@volo/ngx-lepton-x.lite/assets/css/font-bundle.rtl.css",
+                "inject": false,
+                "bundleName": "font-bundle.rtl"
+              },
               "node_modules/bootstrap-icons/font/bootstrap-icons.css",
-              "node_modules/cropperjs/dist/cropper.css",
               "src/styles.scss"
             ],
             "scripts": [],

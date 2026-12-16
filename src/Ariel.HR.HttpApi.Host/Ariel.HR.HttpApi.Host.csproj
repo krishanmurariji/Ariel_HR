@@ -8,6 +8,11 @@
     <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
     <RootNamespace>Ariel.HR</RootNamespace>
     <PreserveCompilationReferences>true</PreserveCompilationReferences>
+    <!-- Workstation, non-concurrent GC: the default Server GC kept ~335 MB private memory after
+         warm-up versus ~226 MB (64-bit) / ~172 MB (32-bit) with these settings. Needed to fit
+         small hosting plans such as MonsterASP free (256 MB). See DEPLOYMENT.md. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(RunConfiguration)' == 'Ariel.HR.HttpApi.Host' " />
@@ -22,9 +27,6 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.7" />
     <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
     <PackageReference Include="Serilog.Sinks.Async" Version="2.1.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.7" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount" Version="10.0.7" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Twitter" Version="10.0.7" />
   </ItemGroup>
 
   <ItemGroup>
@@ -35,12 +37,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.Account.Pro.Public.Web.OpenIddict" Version="10.4.1" />
-    <PackageReference Include="Volo.Abp.Account.Pro.Public.Web.Impersonation" Version="10.4.1" />
+    <PackageReference Include="Volo.Abp.Account.Web.OpenIddict" Version="10.4.1" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonX" Version="5.4.1" />
+    <PackageReference Include="Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite" Version="5.4.1" />
   </ItemGroup>
 
   <ItemGroup>

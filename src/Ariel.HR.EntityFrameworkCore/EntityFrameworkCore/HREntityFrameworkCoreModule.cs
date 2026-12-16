@@ -12,10 +12,7 @@ using Volo.Abp.Modularity;
 using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
-using Volo.Abp.LanguageManagement.EntityFrameworkCore;
-using Volo.Abp.TextTemplateManagement.EntityFrameworkCore;
-using Volo.Saas.EntityFrameworkCore;
-using Volo.Abp.Gdpr;
+using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using Volo.Abp.Studio;
 
 namespace Ariel.HR.EntityFrameworkCore;
@@ -28,12 +25,9 @@ namespace Ariel.HR.EntityFrameworkCore;
     typeof(AbpBackgroundJobsEntityFrameworkCoreModule),
     typeof(AbpAuditLoggingEntityFrameworkCoreModule),
     typeof(AbpFeatureManagementEntityFrameworkCoreModule),
-    typeof(AbpIdentityProEntityFrameworkCoreModule),
-    typeof(AbpOpenIddictProEntityFrameworkCoreModule),
-    typeof(LanguageManagementEntityFrameworkCoreModule),
-    typeof(SaasEntityFrameworkCoreModule),
-    typeof(TextTemplateManagementEntityFrameworkCoreModule),
-    typeof(AbpGdprEntityFrameworkCoreModule),
+    typeof(AbpIdentityEntityFrameworkCoreModule),
+    typeof(AbpOpenIddictEntityFrameworkCoreModule),
+    typeof(AbpTenantManagementEntityFrameworkCoreModule),
     typeof(BlobStoringDatabaseEntityFrameworkCoreModule)
     )]
 public class HREntityFrameworkCoreModule : AbpModule

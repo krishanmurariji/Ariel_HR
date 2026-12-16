@@ -12,10 +12,7 @@ using Volo.Abp.SettingManagement;
 using Volo.Abp.VirtualFileSystem;
 using Volo.Abp.OpenIddict;
 using Volo.Abp.BlobStoring.Database;
-using Volo.Abp.LanguageManagement;
-using Volo.Abp.TextTemplateManagement;
-using Volo.Saas;
-using Volo.Abp.Gdpr;
+using Volo.Abp.TenantManagement;
 using Volo.Abp.GlobalFeatures;
 
 namespace Ariel.HR;
@@ -26,12 +23,9 @@ namespace Ariel.HR;
     typeof(AbpFeatureManagementDomainSharedModule),
     typeof(AbpPermissionManagementDomainSharedModule),
     typeof(AbpSettingManagementDomainSharedModule),
-    typeof(AbpIdentityProDomainSharedModule),
-    typeof(AbpOpenIddictProDomainSharedModule),
-    typeof(LanguageManagementDomainSharedModule),
-    typeof(SaasDomainSharedModule),
-    typeof(TextTemplateManagementDomainSharedModule),
-    typeof(AbpGdprDomainSharedModule),
+    typeof(AbpIdentityDomainSharedModule),
+    typeof(AbpOpenIddictDomainSharedModule),
+    typeof(AbpTenantManagementDomainSharedModule),
     typeof(AbpGlobalFeaturesModule),
     typeof(BlobStoringDatabaseDomainSharedModule)
     )]

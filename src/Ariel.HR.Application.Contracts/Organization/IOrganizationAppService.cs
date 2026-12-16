@@ -12,5 +12,11 @@ namespace Ariel.HR.Organizations
         Task<List<RoleLookupDto>> GetRolesAsync(Guid id);
         Task<List<OrganizationLookupDto>> GetLookupAsync();
         Task<List<RoleLookupDto>> GetDesignationsAsync();
+
+        // Department management (replaces the commercial Organization Units page)
+        Task<OrganizationLookupDto> CreateAsync(CreateDepartmentDto input);
+        Task<OrganizationLookupDto> UpdateAsync(Guid id, UpdateDepartmentDto input);
+        Task DeleteAsync(Guid id);
+        Task UpdateRolesAsync(Guid id, UpdateDepartmentDesignationsDto input);
     }
 }

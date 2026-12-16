@@ -21,27 +21,22 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 using Volo.Abp.FeatureManagement.EntityFrameworkCore;
 using Volo.Abp.Identity;
-using Volo.Abp.Identity.UserInvitations;
 using Volo.Abp.Identity.EntityFrameworkCore;
 using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.OpenIddict.EntityFrameworkCore;
-using Volo.Abp.LanguageManagement.EntityFrameworkCore;
-using Volo.Abp.TextTemplateManagement.EntityFrameworkCore;
-using Volo.Saas.EntityFrameworkCore;
-using Volo.Saas.Editions;
-using Volo.Saas.Tenants;
-using Volo.Abp.Gdpr;
+using Volo.Abp.TenantManagement;
+using Volo.Abp.TenantManagement.EntityFrameworkCore;
 
 namespace Ariel.HR.EntityFrameworkCore;
 
-[ReplaceDbContext(typeof(IIdentityProDbContext))]
-[ReplaceDbContext(typeof(ISaasDbContext))]
+[ReplaceDbContext(typeof(IIdentityDbContext))]
+[ReplaceDbContext(typeof(ITenantManagementDbContext))]
 [ConnectionStringName("Default")]
 public class HRDbContext :
     AbpDbContext<HRDbContext>,
-    ISaasDbContext,
-    IIdentityProDbContext
+    ITenantManagementDbContext,
+    IIdentityDbContext
 {
     public DbSet<Branch> Branches { get; set; }
     public DbSet<Employee> Employees { get; set; }
@@ -68,12 +63,12 @@ public class HRDbContext :
 
     #region Entities from the modules
 
-    /* Notice: We only implemented IIdentityProDbContext and ISaasDbContext
+    /* Notice: We only implemented IIdentityDbContext and ITenantManagementDbContext
      * and replaced them for this DbContext. This allows you to perform JOIN
      * queries for the entities of these modules over the repositories easily. You
      * typically don't need that for other modules. But, if you need, you can
      * implement the DbContext interface of the needed module and use ReplaceDbContext
-     * attribute just like IIdentityProDbContext and ISaasDbContext.
+     * attribute just like IIdentityDbContext and ITenantManagementDbContext.
      *
      * More info: Replacing a DbContext of a module ensures that the related module
      * uses this DbContext on runtime. Otherwise, it will use its own DbContext class.
@@ -88,11 +83,9 @@ public class HRDbContext :
     public DbSet<IdentityLinkUser> LinkUsers { get; set; }
     public DbSet<IdentityUserDelegation> UserDelegations { get; set; }
     public DbSet<IdentitySession> Sessions { get; set; }
-    public DbSet<UserInvitation> UserInvitations { get; set; }
 
-    // SaaS
+    // Tenant Management
     public DbSet<Tenant> Tenants { get; set; }
-    public DbSet<Edition> Editions { get; set; }
     public DbSet<TenantConnectionString> TenantConnectionStrings { get; set; }
 
     #endregion
@@ -114,12 +107,9 @@ public class HRDbContext :
         builder.ConfigureBackgroundJobs();
         builder.ConfigureAuditLogging();
         builder.ConfigureFeatureManagement();
-        builder.ConfigureIdentityPro();
-        builder.ConfigureOpenIddictPro();
-        builder.ConfigureLanguageManagement();
-        builder.ConfigureSaas();
-        builder.ConfigureTextTemplateManagement();
-        builder.ConfigureGdpr();
+        builder.ConfigureIdentity();
+        builder.ConfigureOpenIddict();
+        builder.ConfigureTenantManagement();
         builder.ConfigureBlobStoring();
         builder.ConfigureArielHR();
         

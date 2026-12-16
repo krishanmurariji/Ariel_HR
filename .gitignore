@@ -27,3 +27,5 @@ src/Ariel.HR.HttpApi.Host/Logs/
 
 # Secrets (license codes, SMTP passwords, etc.) - never commit
 appsettings.secrets.json
+# OpenIddict signing/encryption certificate (private key) - see DEPLOYMENT.md
+openiddict.pfx

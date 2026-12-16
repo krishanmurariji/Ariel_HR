@@ -229,6 +229,15 @@ function configureRoutes() {
       layout: eLayoutType.application,
       requiredPolicy: 'HR.Dashboard.Tenant && ArielHR.Setup.Assets',
     },
+    {
+      path: '/departments',
+      name: 'Departments',
+      iconClass: 'fas fa-sitemap',
+      parentName: 'Setup',
+      order: 206,
+      layout: eLayoutType.application,
+      requiredPolicy: 'HR.Dashboard.Tenant && ArielHR.Setup.Departments',
+    },
 
     // ── HELPDESK (admin view — tenant only) ───────────────────────────────────
     {

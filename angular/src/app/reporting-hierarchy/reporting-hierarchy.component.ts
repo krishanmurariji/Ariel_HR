@@ -6,21 +6,6 @@ import { catchError, EMPTY } from 'rxjs';
 
 const ORG_ROOT_ID = '00000000-0000-0000-0000-000000000000';
 
-// Mirrors Volo.Abp.Account.ProfilePictureSourceDto — the same DTO the app's own
-// topbar avatar (Lepton theme) already uses to render a user's picture.
-interface ProfilePictureSourceDto {
-  type: 0 | 1 | 2; // None | Gravatar | Image
-  source?: string;
-  fileContent?: string; // base64, present when type === Image
-}
-
-function pictureSourceToUrl(dto: ProfilePictureSourceDto | null | undefined): string | null {
-  if (!dto) return null;
-  if (dto.type === 1 && dto.source) return dto.source;
-  if (dto.type === 2 && dto.fileContent) return `data:image/png;base64,${dto.fileContent}`;
-  return null;
-}
-
 // ── DTOs ──────────────────────────────────────────────────────────────────────
 export interface HierarchyNode {
   id: string;
@@ -123,9 +108,6 @@ export class ReportingHierarchyComponent implements OnInit {
         next: r => {
           this.result = r;
           this.expandTopLevel(r.root);
-          // Load profile pictures asynchronously after rendering
-          this.loadAllProfilePictures(r.root);
-          r.ancestors.forEach(a => this.loadAncestorPicture(a));
           this.loading = false;
 
           if (this.pendingFocusId) {
@@ -149,52 +131,6 @@ export class ReportingHierarchyComponent implements OnInit {
         if (!emp) return;
         this.myEmployeeId = emp.id ?? null;
         this.myManagerId = emp.reportingManagerId ?? null;
-      });
-  }
-
-  // ── Profile picture loading ────────────────────────────────────────────────
-  /**
-   * Fetches a user's ABP profile picture the same way the app's own topbar
-   * avatar does: GetProfilePictureAsync returns a small JSON DTO (Gravatar URL,
-   * or a base64-encoded image) rather than a raw file stream.
-   */
-  private loadNodePicture(node: HierarchyNode) {
-    const userId = node.identityUserId;
-    if (!userId || node.profilePictureUrl) return;
-
-    this.rest
-      .request<any, ProfilePictureSourceDto>({ method: 'GET', url: `/api/account/profile-picture/${userId}` })
-      .pipe(catchError(err => {
-        console.warn(`[org-tree] profile picture request failed for "${node.fullName}" (identityUserId=${userId}):`, err);
-        return EMPTY;
-      }))
-      .subscribe(dto => {
-        const url = pictureSourceToUrl(dto);
-        if (url) {
-          node.profilePictureUrl = url;
-        } else {
-          console.debug(`[org-tree] "${node.fullName}" has no profile picture set`);
-        }
-      });
-  }
-
-  private loadAllProfilePictures(node: HierarchyNode) {
-    if (node.id === ORG_ROOT_ID) {
-      node.directReports.forEach(c => this.loadAllProfilePictures(c));
-      return;
-    }
-    this.loadNodePicture(node);
-    node.directReports.forEach(c => this.loadAllProfilePictures(c));
-  }
-
-  private loadAncestorPicture(anc: HierarchyAncestor) {
-    if (!anc.identityUserId || anc.profilePictureUrl) return;
-    this.rest
-      .request<any, ProfilePictureSourceDto>({ method: 'GET', url: `/api/account/profile-picture/${anc.identityUserId}` })
-      .pipe(catchError(() => EMPTY))
-      .subscribe(dto => {
-        const url = pictureSourceToUrl(dto);
-        if (url) anc.profilePictureUrl = url;
       });
   }
 
