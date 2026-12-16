@@ -92,6 +92,7 @@ jobs:
           DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
           CERT_PASSPHRASE: ${{ secrets.CERT_PASSPHRASE }}
           STRING_ENCRYPTION_PASSPHRASE: ${{ secrets.STRING_ENCRYPTION_PASSPHRASE }}
+          DEMO_USER_PASSWORD: ${{ secrets.DEMO_USER_PASSWORD }}
         run: |
           $secrets = [ordered]@{
             ConnectionStrings = [ordered]@{ Default = $env:DB_CONNECTION_STRING }
@@ -101,6 +102,11 @@ jobs:
             $secrets.StringEncryption = [ordered]@{ DefaultPassPhrase = $env:STRING_ENCRYPTION_PASSPHRASE }
           } else {
             Write-Warning "STRING_ENCRYPTION_PASSPHRASE is not set: using the passphrase committed in appsettings.json."
+          }
+          if ($env:DEMO_USER_PASSWORD) {
+            $secrets.App = [ordered]@{ DemoUserPassword = $env:DEMO_USER_PASSWORD }
+          } else {
+            Write-Warning "DEMO_USER_PASSWORD is not set: demo accounts would use the public default password."
           }
           $secrets | ConvertTo-Json -Depth 5 | Set-Content -Path "$env:PUBLISH_DIR/appsettings.secrets.json" -Encoding utf8
           if (-not (Test-Path "$env:PUBLISH_DIR/openiddict.pfx")) { Write-Error "openiddict.pfx missing from publish output"; exit 1 }

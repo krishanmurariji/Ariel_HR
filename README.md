@@ -41,7 +41,8 @@ The app is multi-tenant, and **all HR screens live inside a tenant**. A sample c
 
 | Who | Username | Password | What they can do |
 |---|---|---|---|
-| CEO / administrator | `admin` | `1q2w3E*` | Everything, including Setup |
+| CEO (Vikram Malhotra) | `vikram.malhotra@arielhr.demo` | `1q2w3E*` | Everything, including Setup, plus his own attendance, leave and payslips |
+| System administrator | `admin` | `1q2w3E*` | Everything, but is not an employee: no attendance, leave or payslips of its own. Keep this one private |
 | HR Manager (Neha Sharma) | `neha.sharma@arielhr.demo` | `1q2w3E*` | Full HR access: employees, payroll, recruitment, reports |
 | Engineering Manager (Arjun Nair) | `arjun.nair@arielhr.demo` | `1q2w3E*` | Approves leave and attendance corrections for the team, team reports |
 | Software Engineer (Karan Singh) | `karan.singh@arielhr.demo` | `1q2w3E*` | Self-service only: own attendance, leave, payslips, tickets |
@@ -220,7 +221,7 @@ That helper is not included in production.
 | `ConnectionStrings:Default` | Host and DbMigrator | SQL Server connection |
 | `App:SeedDemoData` | Host and DbMigrator | `true` creates the demo tenant and company once |
 | `App:DemoTenantName` | same | Name of the demo tenant (default `Ariel`) |
-| `App:DemoUserPassword` | same | Password of the demo employees (default is the public framework one) |
+| `App:DemoUserPassword` | same | Password of the demo employees (default is the public framework one). On an existing site that still has the CEO linked to `admin`, setting it also creates the separate CEO login |
 | `App:MigrateDatabaseOnStartup` | Host | Migrate and seed when the site starts (used in production) |
 | `App:EnableSwagger` | Host | Expose Swagger outside Development (default off) |
 
@@ -253,8 +254,9 @@ Do these on **every hosted site**. The repository is public, so the framework de
 password `1q2w3E*` is known to everyone.
 
 - [ ] **Change the `admin` password** immediately (both the host `admin` and the tenant `admin`).
-- [ ] **Demo data:** set `App__DemoUserPassword` to your own value *before the first start*, or set
-  `App:SeedDemoData` to `false`. If demo accounts already exist with the default password,
+  Hand out the CEO login (`vikram.malhotra@arielhr.demo`) for demos, not `admin`.
+- [ ] **Demo data:** set `App__DemoUserPassword` to your own value *before the first start* (on the
+  deployed site, add the `DEMO_USER_PASSWORD` GitHub secret), or set `App:SeedDemoData` to `false`. If demo accounts already exist with the default password,
   change or deactivate them (*Recruitment → Employees*, deactivate, or reset the passwords).
 - [ ] **Signing certificate:** keep `CERT_PASSPHRASE` and `OPENIDDICT_PFX_BASE64` as GitHub secrets only.
   Never commit `openiddict.pfx`.
