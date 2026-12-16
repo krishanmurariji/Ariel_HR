@@ -131,7 +131,7 @@ namespace Ariel.HR.Reports
         public async Task<DashboardCelebrationsDto> GetDashboardCelebrationsAsync()
         {
             var today     = DateTime.Today;
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var deptMap   = await GetDeptMapAsync();
             var result    = new DashboardCelebrationsDto();
 
@@ -279,7 +279,7 @@ namespace Ariel.HR.Reports
             var employees = await _employeeRepo.GetListAsync();
             var deptMap   = await GetDeptMapAsync();
 
-            var active    = employees.Where(e => e.IsActive).ToList();
+            var active    = employees.Where(e => e.IsActive && !e.IsCandidate).ToList();
             var newJoin   = employees.Where(e => e.DateOfJoining.HasValue
                                 && e.DateOfJoining.Value >= from
                                 && e.DateOfJoining.Value <= to).ToList();
@@ -309,7 +309,7 @@ namespace Ariel.HR.Reports
             var logs = await _attendanceRepo.GetListAsync(a => a.AttendanceDate >= from && a.AttendanceDate <= to);
 
             var present = logs.Where(a => a.Status == "Present" || a.Status == "WFH" || a.Status == "HalfDay").ToList();
-            var total   = await _employeeRepo.CountAsync(e => e.IsActive);
+            var total   = await _employeeRepo.CountAsync(e => e.IsActive && !e.IsCandidate);
 
             return new AttendanceReportDto
             {
@@ -332,7 +332,7 @@ namespace Ariel.HR.Reports
             var from      = new DateTime(year, month, 1);
             var to        = from.AddMonths(1).AddDays(-1);
             var logs      = await _attendanceRepo.GetListAsync(a => a.AttendanceDate >= from && a.AttendanceDate <= to);
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var deptMap   = await GetDeptMapAsync();
 
             var workingDays = Enumerable.Range(0, (to - from).Days + 1)
@@ -382,7 +382,7 @@ namespace Ariel.HR.Reports
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.CheckInTime.HasValue
                      && (a.Status == "Present" || a.Status == "WFH" || a.Status == "HalfDay"));
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var shifts    = await _shiftRepo.GetListAsync();
             var deptMap   = await GetDeptMapAsync();
             var empMap    = employees.ToDictionary(e => e.Id);
@@ -431,7 +431,7 @@ namespace Ariel.HR.Reports
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.CheckOutTime.HasValue
                      && (a.Status == "Present" || a.Status == "WFH"));
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var shifts    = await _shiftRepo.GetListAsync();
             var deptMap   = await GetDeptMapAsync();
             var empMap    = employees.ToDictionary(e => e.Id);
@@ -478,7 +478,7 @@ namespace Ariel.HR.Reports
             var to        = from.AddMonths(1).AddDays(-1);
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.WorkedHours.HasValue);
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var shifts    = await _shiftRepo.GetListAsync();
             var deptMap   = await GetDeptMapAsync();
             var empMap    = employees.ToDictionary(e => e.Id);
@@ -526,7 +526,7 @@ namespace Ariel.HR.Reports
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to
                      && a.RegularizationRequestId != null);
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var deptMap   = await GetDeptMapAsync();
             var empMap    = employees.ToDictionary(e => e.Id);
 
@@ -569,7 +569,7 @@ namespace Ariel.HR.Reports
             var to        = new DateTime(year, 12, 31);
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.Status == "Absent");
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var ous       = await _ouRepo.GetListAsync();
 
             var result         = new AbsenteeismTrendDto { Year = year };
@@ -671,7 +671,7 @@ namespace Ariel.HR.Reports
             var to        = from.AddMonths(1).AddDays(-1);
             var leaves    = await _leaveRepo.GetListAsync(
                 l => l.FromDate >= from && l.FromDate <= to && l.Status == LeaveStatus.Approved);
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var deptMap   = await GetDeptMapAsync();
             var empMap    = employees.ToDictionary(e => e.Id);
             var leaveTypeValues = Enum.GetValues<LeaveType>().ToList();
@@ -704,7 +704,7 @@ namespace Ariel.HR.Reports
         public async Task<LeaveBalanceReportDto> GetLeaveBalanceReportAsync(int year)
         {
             var balances  = await _leaveBalanceRepo.GetListAsync(b => b.Year == year);
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var deptMap   = await GetDeptMapAsync();
             var empMap    = employees.ToDictionary(e => e.Id);
             var leaveTypeNames = Enum.GetNames(typeof(LeaveType)).ToList();
@@ -796,7 +796,7 @@ namespace Ariel.HR.Reports
         public async Task<List<LopReportRowDto>> GetLopReportAsync(int month, int year)
         {
             var balances  = await _leaveBalanceRepo.GetListAsync(b => b.Year == year);
-            var employees = await _employeeRepo.GetListAsync(e => e.IsActive);
+            var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var deptMap   = await GetDeptMapAsync();
 
             return employees.Select(emp =>
