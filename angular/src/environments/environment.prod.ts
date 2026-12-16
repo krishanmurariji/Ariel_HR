@@ -1,9 +1,9 @@
 import { Environment } from '@abp/ng.core';
 
-const baseUrl = 'http://localhost:4200';
+const baseUrl = 'https://ariel-hr.runasp.net';
 
 const oAuthConfig = {
-  issuer: 'https://localhost:44338/',
+  issuer: 'https://ariel-hr.runasp.net/',
   redirectUri: baseUrl,
   clientId: 'HR_App',
   responseType: 'code',
@@ -24,7 +24,7 @@ export const environment = {
   oAuthConfig,
   apis: {
     default: {
-      url: 'https://localhost:44338',
+      url: 'https://ariel-hr.runasp.net',
       rootNamespace: 'Ariel.HR',
     },
     AbpAccountPublic: {
@@ -32,8 +32,4 @@ export const environment = {
       rootNamespace: 'AbpAccountPublic',
     },
   },
-  remoteEnv: {
-    url: '/getEnvConfig',
-    mergeStrategy: 'deepmerge'
-  }
 } as Environment;

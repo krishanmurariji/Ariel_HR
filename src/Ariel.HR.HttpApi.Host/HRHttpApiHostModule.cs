@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
+using System.Threading.Tasks;
+using Ariel.HR.Data;
+using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
@@ -351,6 +354,14 @@ public class HRHttpApiHostModule : AbpModule
             app.UseErrorPage();
         }
 
+        // When the Angular build has been copied into wwwroot (production deploy),
+        // serve it from this host: "/" -> index.html, unknown routes -> index.html.
+        var hasSpa = env.WebRootPath != null && File.Exists(Path.Combine(env.WebRootPath, "index.html"));
+        if (hasSpa)
+        {
+            app.UseDefaultFiles();
+        }
+
         app.UseRouting();
         app.MapAbpStaticAssets();
         app.UseAbpStudioLink();
@@ -378,6 +389,34 @@ public class HRHttpApiHostModule : AbpModule
         });
         app.UseAuditing();
         app.UseAbpSerilogEnrichers();
-        app.UseConfiguredEndpoints();
+        app.UseConfiguredEndpoints(endpoints =>
+        {
+            if (hasSpa)
+            {
+                endpoints.MapFallbackToFile("index.html");
+            }
+        });
+    }
+
+    public override async Task OnPostApplicationInitializationAsync(ApplicationInitializationContext context)
+    {
+        var configuration = context.ServiceProvider.GetRequiredService<IConfiguration>();
+        if (!configuration.GetValue<bool>("App:MigrateDatabaseOnStartup"))
+        {
+            return;
+        }
+
+        // The hosting provider's database is only reachable from the website itself,
+        // so schema migrations and data seeding run here instead of in the DbMigrator.
+        var logger = context.ServiceProvider.GetRequiredService<ILogger<HRHttpApiHostModule>>();
+        try
+        {
+            using var scope = context.ServiceProvider.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<HRDbMigrationService>().MigrateAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Database migration on startup failed.");
+        }
     }
 }
