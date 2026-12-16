@@ -69,6 +69,7 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
     private DateTime _today;
     private Guid? _tenantId;
     private string _demoPassword = DefaultDemoPassword;
+    private bool _demoPasswordConfigured;
 
     public HRDemoDataSeedContributor(
         IServiceProvider sp,
@@ -121,7 +122,11 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
         if (tenant == null || tenant.Id != context.TenantId) return;
         _tenantId = tenant.Id;
         var configuredPassword = _configuration["App:DemoUserPassword"];
-        if (!string.IsNullOrWhiteSpace(configuredPassword)) _demoPassword = configuredPassword;
+        if (!string.IsNullOrWhiteSpace(configuredPassword))
+        {
+            _demoPassword = configuredPassword;
+            _demoPasswordConfigured = true;
+        }
 
         using (_currentTenant.Change(_tenantId))
         {
@@ -129,6 +134,7 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
             if (await employeeRepo.CountAsync(e => !e.IsCandidate) > 0)
             {
                 Logger.LogInformation("Demo data: tenant '{Tenant}' already has employees, skipping.", tenantName);
+                await EnsureSeparateCeoLoginAsync();
                 return;
             }
 
@@ -518,10 +524,8 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
         Dictionary<string, SalaryStructure> structures)
     {
         var userManager = _sp.GetRequiredService<IdentityUserManager>();
-        var userRepo = _sp.GetRequiredService<IIdentityUserRepository>();
         var employeeRepo = Repo<Employee>();
 
-        var admin = await userRepo.FindByNormalizedUserNameAsync("ADMIN");
         var windowStart = new DateTime(_today.Year, _today.Month, 1).AddMonths(-5);
         var people = new List<Person>();
         var byCode = new Dictionary<string, Person>();
@@ -529,7 +533,6 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
         for (var i = 0; i < EmployeeSpecs.Length; i++)
         {
             var spec = EmployeeSpecs[i];
-            var isCeo = spec.Code == "AT001";
 
             // ── Joining date ──────────────────────────────────────────────
             DateTime doj;
@@ -542,24 +545,13 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
             // ── Identity user ─────────────────────────────────────────────
             IdentityUser user;
             string email;
-            if (isCeo && admin != null)
+            email = CeoEmail(spec);
+            user = await userManager.FindByEmailAsync(email) ?? new IdentityUser(_guid.Create(), email, email, _tenantId);
+            if (user.CreationTime == default)
             {
-                user = admin;
-                email = admin.Email;
                 user.Name = spec.First;
                 user.Surname = spec.Last;
-                CheckIdentity(await userManager.UpdateAsync(user));
-            }
-            else
-            {
-                email = $"{spec.First}.{spec.Last}@{EmailDomain}".ToLowerInvariant();
-                user = await userManager.FindByEmailAsync(email) ?? new IdentityUser(_guid.Create(), email, email, _tenantId);
-                if (user.CreationTime == default)
-                {
-                    user.Name = spec.First;
-                    user.Surname = spec.Last;
-                    CheckIdentity(await userManager.CreateAsync(user, _demoPassword));
-                }
+                CheckIdentity(await userManager.CreateAsync(user, _demoPassword));
             }
 
             var dept = departments[spec.Dept];
@@ -637,6 +629,60 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
         return people;
     }
 
+    private static string CeoEmail(EmpSpec spec) => $"{spec.First}.{spec.Last}@{EmailDomain}".ToLowerInvariant();
+
+    /// <summary>
+    /// Earlier versions linked the CEO's employee record to the tenant "admin" account.
+    /// On a site seeded that way, give the CEO their own login and leave "admin" as a
+    /// pure system account. Needs App:DemoUserPassword so no account with the public
+    /// default password is created on a deployed site. Safe to run repeatedly.
+    /// </summary>
+    private async Task EnsureSeparateCeoLoginAsync()
+    {
+        var spec = EmployeeSpecs.First(x => x.Code == "AT001");
+        var ceo = await Repo<Employee>().FindAsync(e => e.EmployeeCode == spec.Code);
+        var admin = await _sp.GetRequiredService<IIdentityUserRepository>().FindByNormalizedUserNameAsync("ADMIN");
+        if (ceo == null || admin == null || ceo.IdentityUserId != admin.Id) return;
+
+        if (!_demoPasswordConfigured)
+        {
+            Logger.LogWarning("Demo data: the CEO is still linked to 'admin'. Set App:DemoUserPassword to create a separate CEO login.");
+            return;
+        }
+
+        var userManager = _sp.GetRequiredService<IdentityUserManager>();
+        var roleRepo = _sp.GetRequiredService<IIdentityRoleRepository>();
+        var email = CeoEmail(spec);
+
+        var user = await userManager.FindByEmailAsync(email);
+        if (user == null)
+        {
+            user = new IdentityUser(_guid.Create(), email, email, _tenantId) { Name = spec.First, Surname = spec.Last };
+            CheckIdentity(await userManager.CreateAsync(user, _demoPassword));
+        }
+
+        var role = ceo.DesignationId.HasValue ? await roleRepo.FindAsync(ceo.DesignationId.Value) : null;
+        if (ceo.DepartmentId.HasValue) await userManager.SetOrganizationUnitsAsync(user, ceo.DepartmentId.Value);
+        if (role != null && !await userManager.IsInRoleAsync(user, role.Name))
+            CheckIdentity(await userManager.AddToRoleAsync(user, role.Name));
+
+        ceo.IdentityUserId = user.Id;
+        ceo.UpdateEmploymentInfo(ceo.EmployeeCode, email, ceo.DateOfJoining, ceo.EmploymentType);
+        ceo.WorkEmail = email;
+        await Repo<Employee>().UpdateAsync(ceo);
+
+        // "admin" goes back to being a system account.
+        admin.Name = "System";
+        admin.Surname = "Administrator";
+        CheckIdentity(await userManager.UpdateAsync(admin));
+        if (role != null && await userManager.IsInRoleAsync(admin, role.Name))
+            CheckIdentity(await userManager.RemoveFromRoleAsync(admin, role.Name));
+        await userManager.SetOrganizationUnitsAsync(admin, Array.Empty<Guid>());
+
+        await SaveAsync();
+        Logger.LogInformation("Demo data: created a separate CEO login ({Email}); 'admin' is now a system account.", email);
+    }
+
     private void FillPersonalDetails(Employee emp, int i, EmpSpec spec)
     {
         // Two birthdays fall in the coming week so the dashboard celebrations widget has content.
@@ -669,7 +715,7 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
             emp.PassportNumber = $"{(char)('K' + i % 10)}{4000000 + i * 1237:0000000}";
             emp.PassportExpiry = _today.AddYears(4).AddMonths(i);
         }
-        emp.Notes = spec.Code == "AT001" ? "Founder & CEO. Demo login: the admin account." : null;
+        emp.Notes = spec.Code == "AT001" ? "Founder & CEO. The tenant 'admin' account is a separate system administrator." : null;
     }
 
     private void FillEmploymentLifecycle(Employee emp, EmpSpec spec, DateTime doj)

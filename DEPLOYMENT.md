@@ -22,6 +22,7 @@ Repository secrets (Settings → Secrets and variables → Actions):
 | `CERT_PASSPHRASE` | Passphrase of `openiddict.pfx` |
 | `OPENIDDICT_PFX_BASE64` | Optional. `openiddict.pfx` as base64 (see section 3); without it a new certificate is made on each deploy and users must log in again |
 | `STRING_ENCRYPTION_PASSPHRASE` | Optional but recommended. Never change it after go-live |
+| `DEMO_USER_PASSWORD` | Optional but recommended with demo data. Password for the demo employees (becomes `App:DemoUserPassword`); without it they get the public default |
 
 ### Demo data
 
@@ -42,7 +43,8 @@ Log in with tenant **Ariel** selected (the "switch tenant" link on the login pag
 
 | Login | Password | Sees |
 |---|---|---|
-| `admin` | `1q2w3E*` | Everything (CEO Vikram Malhotra) |
+| `vikram.malhotra@arielhr.demo` | `1q2w3E*` | Everything (CEO Vikram Malhotra, with his own attendance, leave and payslips) |
+| `admin` | `1q2w3E*` | Everything, as a system account that is not an employee |
 | `neha.sharma@arielhr.demo` | `1q2w3E*` | HR Manager, full HR access |
 | `arjun.nair@arielhr.demo` | `1q2w3E*` | Engineering Manager, team approvals and reports |
 | `karan.singh@arielhr.demo` | `1q2w3E*` | Software Engineer, self-service only |
