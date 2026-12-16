@@ -23,6 +23,34 @@ Repository secrets (Settings → Secrets and variables → Actions):
 | `OPENIDDICT_PFX_BASE64` | Optional. `openiddict.pfx` as base64 (see section 3); without it a new certificate is made on each deploy and users must log in again |
 | `STRING_ENCRYPTION_PASSPHRASE` | Optional but recommended. Never change it after go-live |
 
+### Demo data
+
+With `App:SeedDemoData` set to `true` (it is, in `appsettings.json` and `appsettings.Production.json`),
+the first start creates a tenant named **Ariel** (change it with `App:DemoTenantName`) and fills it with a
+demo company called "Ariel Technologies". The HR screens only work inside a tenant, so the data goes there.
+
+- 3 branches, 4 shifts, about 50 holidays (last year, this year and next).
+- 9 departments with 19 designations; each designation role has sensible permissions.
+- 26 employees with logins, profiles, documents, education, experience and a reporting hierarchy.
+- 5 months of attendance, with late arrivals, WFH, half days and absences.
+- Leaves (approved, pending, rejected, cancelled), leave balances and regularizations.
+- Salary structures, plus 5 payroll runs: 4 paid and the latest one in Draft.
+- Performance goals and appraisals, 6 job openings with 14 candidates.
+- Expenses, helpdesk tickets, assets and timesheets.
+
+Log in with tenant **Ariel** selected (the "switch tenant" link on the login page):
+
+| Login | Password | Sees |
+|---|---|---|
+| `admin` | `1q2w3E*` | Everything (CEO Vikram Malhotra) |
+| `neha.sharma@arielhr.demo` | `1q2w3E*` | HR Manager, full HR access |
+| `arjun.nair@arielhr.demo` | `1q2w3E*` | Engineering Manager, team approvals and reports |
+| `karan.singh@arielhr.demo` | `1q2w3E*` | Software Engineer, self-service only |
+
+Every demo employee is `firstname.lastname@arielhr.demo` with the same password.
+Seeding runs once: if the Ariel tenant already has employees it is skipped. Set `App:SeedDemoData` to
+`false` once real data is entered.
+
 To get the certificate as base64 after creating it (section 3):
 
 ```powershell
