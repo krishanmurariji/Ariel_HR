@@ -335,7 +335,10 @@ namespace Ariel.HR.Reports
             var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
             var deptMap   = await GetDeptMapAsync();
 
-            var workingDays = Enumerable.Range(0, (to - from).Days + 1)
+            // Only count days that have happened: for the current month the days still
+            // to come are not "absent".
+            var countTo = to > DateTime.Today ? DateTime.Today : to;
+            var workingDays = Enumerable.Range(0, Math.Max(0, (countTo - from).Days + 1))
                 .Select(d => from.AddDays(d))
                 .Count(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday);
 

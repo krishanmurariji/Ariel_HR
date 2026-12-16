@@ -306,14 +306,18 @@ public class HRHttpApiHostModule : AbpModule
         app.UseDynamicClaims();
         app.UseAuthorization();
 
-        app.UseSwagger();
-        app.UseAbpSwaggerUI(options =>
+        // Swagger lists every endpoint, so it is on in Development only.
+        // Set App:EnableSwagger=true to expose it on a deployed site.
+        var swaggerConfiguration = context.ServiceProvider.GetRequiredService<IConfiguration>();
+        if (env.IsDevelopment() || swaggerConfiguration.GetValue<bool>("App:EnableSwagger"))
         {
-            options.SwaggerEndpoint("/swagger/v1/swagger.json", "HR API");
-
-            var configuration = context.ServiceProvider.GetRequiredService<IConfiguration>();
-            options.OAuthClientId(configuration["AuthServer:SwaggerClientId"]);
-        });
+            app.UseSwagger();
+            app.UseAbpSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/swagger/v1/swagger.json", "HR API");
+                options.OAuthClientId(swaggerConfiguration["AuthServer:SwaggerClientId"]);
+            });
+        }
         app.UseAuditing();
         app.UseAbpSerilogEnrichers();
         app.UseConfiguredEndpoints(endpoints =>

@@ -52,7 +52,8 @@ namespace Ariel.HR.Data;
 /// </summary>
 public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDependency
 {
-    public const string DemoPassword = EmployeeConsts.DefaultInitialPassword;
+    /// <summary>Used when App:DemoUserPassword is not set. Fine locally; set your own on any hosted site.</summary>
+    public const string DefaultDemoPassword = EmployeeConsts.DefaultInitialPassword;
     private const string EmailDomain = "arielhr.demo";
 
     public ILogger<HRDemoDataSeedContributor> Logger { get; set; } = NullLogger<HRDemoDataSeedContributor>.Instance;
@@ -67,6 +68,7 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
     private readonly NullabilityInfoContext _nullability = new();
     private DateTime _today;
     private Guid? _tenantId;
+    private string _demoPassword = DefaultDemoPassword;
 
     public HRDemoDataSeedContributor(
         IServiceProvider sp,
@@ -118,6 +120,8 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
 
         if (tenant == null || tenant.Id != context.TenantId) return;
         _tenantId = tenant.Id;
+        var configuredPassword = _configuration["App:DemoUserPassword"];
+        if (!string.IsNullOrWhiteSpace(configuredPassword)) _demoPassword = configuredPassword;
 
         using (_currentTenant.Change(_tenantId))
         {
@@ -554,7 +558,7 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
                 {
                     user.Name = spec.First;
                     user.Surname = spec.Last;
-                    CheckIdentity(await userManager.CreateAsync(user, DemoPassword));
+                    CheckIdentity(await userManager.CreateAsync(user, _demoPassword));
                 }
             }
 
