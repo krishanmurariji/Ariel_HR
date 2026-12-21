@@ -3,10 +3,15 @@
 ## Option 1 (automatic): GitHub Actions, one MonsterASP site
 
 `.github/workflows/deploy-monsterasp.yml` builds the Angular app, puts it inside the API's `wwwroot`,
-publishes the API and uploads it to MonsterASP with Web Deploy. It runs on every push to `master`
-and can be started by hand from the **Actions** tab. Everything is served from
-`https://ariel-hr.runasp.net` (the address is set in `src/Ariel.HR.HttpApi.Host/appsettings.Production.json`
-and `angular/src/environments/environment.prod.ts`).
+publishes the API and uploads it to MonsterASP with Web Deploy. It runs on **every push to `master`**
+(so merging a pull request deploys to the live site) and can be started by hand from the **Actions** tab.
+Everything is served from `https://ariel-hr.runasp.net`. If your site has another address, change it in
+all three places:
+
+- `src/Ariel.HR.HttpApi.Host/appsettings.Production.json` (the `App`, `AuthServer` and `OpenIddict` URLs)
+- `angular/src/environments/environment.prod.ts` (`apiUrl`)
+- `.github/workflows/deploy-monsterasp.yml` (the URL in the *Smoke test* step; that step never fails the
+  run, so a wrong address there goes unnoticed)
 
 The database is created and updated when the site starts (`App:MigrateDatabaseOnStartup` in
 `appsettings.Production.json`), so the DbMigrator and remote database access are not needed.
@@ -22,6 +27,22 @@ Repository secrets (Settings → Secrets and variables → Actions):
 | `CERT_PASSPHRASE` | Passphrase of `openiddict.pfx` |
 | `OPENIDDICT_PFX_BASE64` | Optional. `openiddict.pfx` as base64 (see section 3); without it a new certificate is made on each deploy and users must log in again |
 | `STRING_ENCRYPTION_PASSPHRASE` | Optional but recommended. Never change it after go-live |
+
+The workflow writes these into `appsettings.secrets.json` in the published files. That file is loaded
+after environment variables, so for the connection string, certificate passphrase and string-encryption
+passphrase the GitHub secrets win over anything set in the MonsterASP panel. Other settings, such as
+`App__DemoUserPassword`, go in the panel: Websites → your site → **Scripting → Environment variables**.
+
+Before the first deploy:
+
+1. Create the website and an MSSQL database on MonsterASP (section 2, steps 1–3; remote access isn't needed).
+2. Create `openiddict.pfx` and the passphrases (section 3). `CERT_PASSPHRASE` must be the passphrase
+   the `.pfx` was exported with.
+3. Add the secrets above, and set `App__DemoUserPassword` in the MonsterASP panel (see *Demo data* below).
+4. Run the workflow, then open a support ticket so MonsterASP enables HTTPS (free plan; see section 6).
+   Login doesn't work until HTTPS is on.
+
+Memory, cold starts, e-mail and troubleshooting (section 10) apply to this option too.
 
 ### Demo data
 
@@ -177,10 +198,19 @@ Control Panel → Websites → your site → **Scripting → Environment variabl
 | `AuthServer__Authority` | `https://<site>.runasp.net` |
 | `AuthServer__CertificatePassPhrase` | certificate passphrase from step 3 |
 | `StringEncryption__DefaultPassPhrase` | string-encryption passphrase from step 3 |
+| `OpenIddict__Applications__HR_App__RootUrl` | `https://<project>.pages.dev` |
+| `OpenIddict__Applications__HR_Swagger__RootUrl` | `https://<site>.runasp.net/` |
+| `App__SeedDemoData` | `false`, unless you want the demo company (Option 1, *Demo data*) |
 
-These override `appsettings.json`, so no secret has to be in a file on the server or in git.
-Don't create `appsettings.secrets.json` in `src/Ariel.HR.HttpApi.Host` or `src/Ariel.HR.DbMigrator`.
-It would be published, and it is loaded *after* environment variables, so its values would win.
+`appsettings.Production.json` is written for Option 1. It migrates and seeds the database every time the
+site starts, and seeding rewrites the login clients from the `OpenIddict` settings. Without the two
+`OpenIddict__…` rows, each restart points `HR_App` back at `https://ariel-hr.runasp.net`, and login from
+Cloudflare fails with the 400 error page.
+
+These override `appsettings.json` and `appsettings.Production.json`, so no secret has to be in a file on
+the server or in git. For this option, don't create `appsettings.secrets.json` in
+`src/Ariel.HR.HttpApi.Host` or `src/Ariel.HR.DbMigrator`: it would be published, and it is loaded
+*after* environment variables, so its values would win. Option 1 writes that file on purpose.
 
 **HTTPS:** on the free plan HTTPS is switched on by MonsterASP support. After the first upload, open a
 ticket (Control Panel → Support) asking for HTTPS on `<site>.runasp.net`. Once it works, enable
@@ -232,7 +262,7 @@ No `_redirects` file is needed. When a project has no top-level `404.html`, Page
 as `/identity/users` with `index.html`, and Angular routes them.
 
 If Cloudflare gives the project a different address than you planned, use the real one: update the three
-`App__*` URL variables (step 6) and re-run DbMigrator (step 4) with it.
+`App__*` URL variables and `OpenIddict__Applications__HR_App__RootUrl` (step 6), then restart the site.
 
 ## 8. First login
 
@@ -247,7 +277,8 @@ Ask people to change it at first login, or change that constant before going liv
 
 - **API:** `dotnet publish` (step 5) → upload with `app_offline.htm` in place → remove it.
   `openiddict.pfx` must still be in `src/Ariel.HR.HttpApi.Host` when you publish.
-- **Database changes:** re-run DbMigrator (step 4) *before* uploading an API that needs the new migration.
+- **Database changes:** the site applies new migrations when it starts (`App:MigrateDatabaseOnStartup`).
+  You can still run DbMigrator (step 4) first if you'd rather migrate before the upload.
 - **Angular:** push (option A) or run the option B commands again.
 
 ## 10. Limits and troubleshooting
@@ -264,12 +295,12 @@ SMTP service, configured under Administration → Settings → Emailing.
 
 **Custom domain.** On MonsterASP custom domains are a paid feature, so the API stays on `runasp.net`.
 You can add a custom domain to the Cloudflare Pages project. Then use it everywhere `<project>.pages.dev`
-appears: the three `App__*` URLs and the DbMigrator `HR_App` RootUrl.
+appears: the three `App__*` URLs and `OpenIddict__Applications__HR_App__RootUrl`.
 
 | Symptom | Likely cause |
 |---|---|
 | HTTP 500.30 / "failed to start" | Wrong `AuthServer__CertificatePassPhrase`, `openiddict.pfx` missing from `wwwroot`, or a bad connection string. In `web.config` set `stdoutLogEnabled="true"`, restart, and read `wwwroot/Logs/` (also check `Logs/logs.txt`). Set it back to `false` afterwards. |
-| Login ends on an error page (`/Error?httpStatusCode=400`) | The app's address doesn't match the `HR_App` RootUrl. Re-run DbMigrator with the exact address. |
+| Login ends on an error page (`/Error?httpStatusCode=400`) | The app's address doesn't match the `HR_App` RootUrl. Option 1: fix `appsettings.Production.json`. Option 2: fix `OpenIddict__Applications__HR_App__RootUrl` on the site and restart. |
 | Browser console: CORS error | `App__CorsOrigins` doesn't exactly match the app's address (`https://`, no trailing slash). |
 | App stuck on a blank page after login | `apiUrl` in `environment.prod.ts` is wrong, or the API isn't on HTTPS yet. |
 | `Login failed for user` / IP blocked | Wrong database password. After repeated failures the IP is blocked for 24 hours. |
