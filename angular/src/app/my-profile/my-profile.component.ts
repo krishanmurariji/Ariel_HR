@@ -11,6 +11,7 @@ import { RestService } from '@abp/ng.core';
 export class MyProfileComponent implements OnInit {
   loading = true;
   loadError = '';
+  notAnEmployee = false;
   profile: any = null;
   // Profile pictures came from the ABP Commercial Account module (/api/account/profile-picture).
   // With the open-source Account module there is no picture API, so the template shows initials.
@@ -35,7 +36,9 @@ export class MyProfileComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.loadError = '';
-    this.rest.request<any, any>({ method: 'GET', url: '/api/app/my-profile' })
+    this.notAnEmployee = false;
+    // skipHandleError: the page shows the problem itself instead of ABP's blocking error popup.
+    this.rest.request<any, any>({ method: 'GET', url: '/api/app/my-profile' }, { skipHandleError: true })
       .subscribe({
         next: (r: any) => {
           this.profile = r;
@@ -43,6 +46,8 @@ export class MyProfileComponent implements OnInit {
         },
         error: (err: any) => {
           this.loading = false;
+          // Accounts such as the tenant "admin" are not employees; that is a normal state, not an error.
+          this.notAnEmployee = err?.error?.error?.code === 'ArielHR:EmployeeProfileNotFound';
           this.loadError = err?.error?.error?.message || 'Could not load your profile.';
         }
       });

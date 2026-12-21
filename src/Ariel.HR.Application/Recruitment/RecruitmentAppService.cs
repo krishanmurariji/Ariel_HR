@@ -146,7 +146,7 @@ namespace Ariel.HR.Recruitment
             if (Enum.TryParse<JobStatus>(input.Status, true, out var statusEnum))
                 job.Status = statusEnum;
             else
-                throw new BusinessException("ArielHR:InvalidJobStatus");
+                throw new UserFriendlyException($"\"{input.Status}\" is not a valid job opening status.", "ArielHR:InvalidJobStatus");
 
             await _jobOpeningRepository.UpdateAsync(job, autoSave: true);
             var branches = await _branchRepository.GetListAsync();
@@ -218,8 +218,8 @@ namespace Ariel.HR.Recruitment
         [Authorize(ArielHRPermissions.Recruitment.JobApplications.Create)]
         public async Task<JobApplicationDto> CreateJobApplicationAsync(CreateUpdateJobApplicationDto input)
         {
-            if (input.JobOpeningId == Guid.Empty) throw new BusinessException("ArielHR:JobOpeningRequired");
-            if (input.EmployeeId == Guid.Empty) throw new BusinessException("ArielHR:EmployeeRequired");
+            if (input.JobOpeningId == Guid.Empty) throw new UserFriendlyException("Please choose a job opening.", "ArielHR:JobOpeningRequired");
+            if (input.EmployeeId == Guid.Empty) throw new UserFriendlyException("Please choose a candidate or employee.", "ArielHR:EmployeeRequired");
 
             JobApplication application;
 
@@ -236,7 +236,7 @@ namespace Ariel.HR.Recruitment
                     if (!existing.IsDeleted)
                     {
                         // An active application already exists
-                        throw new BusinessException("ArielHR:AlreadyApplied");
+                        throw new UserFriendlyException("This person has already applied for this job opening.", "ArielHR:AlreadyApplied");
                     }
                     else
                     {
@@ -284,7 +284,7 @@ namespace Ariel.HR.Recruitment
             if (Enum.TryParse<ApplicationStatus>(input.Status, true, out var statusEnum))
                 application.Status = statusEnum;
             else
-                throw new BusinessException("ArielHR:InvalidApplicationStatus");
+                throw new UserFriendlyException($"\"{input.Status}\" is not a valid application status.", "ArielHR:InvalidApplicationStatus");
 
             if (!input.InterviewNotes.IsNullOrWhiteSpace())
                 application.InterviewNotes = input.InterviewNotes;
@@ -308,10 +308,10 @@ namespace Ariel.HR.Recruitment
 
         private static void ValidateJobOpening(CreateUpdateJobOpeningDto input)
         {
-            if (input.Title.IsNullOrWhiteSpace()) throw new BusinessException("ArielHR:JobTitleRequired");
-            if (input.JobCode.IsNullOrWhiteSpace()) throw new BusinessException("ArielHR:JobCodeRequired");
-            if (input.DepartmentId == Guid.Empty) throw new BusinessException("ArielHR:DepartmentRequired");
-            if (input.DesignationId == Guid.Empty) throw new BusinessException("ArielHR:DesignationRequired");
+            if (input.Title.IsNullOrWhiteSpace()) throw new UserFriendlyException("Job title is required.", "ArielHR:JobTitleRequired");
+            if (input.JobCode.IsNullOrWhiteSpace()) throw new UserFriendlyException("Job code is required.", "ArielHR:JobCodeRequired");
+            if (input.DepartmentId == Guid.Empty) throw new UserFriendlyException("Department is required.", "ArielHR:DepartmentRequired");
+            if (input.DesignationId == Guid.Empty) throw new UserFriendlyException("Designation is required.", "ArielHR:DesignationRequired");
         }
 
         private static void MapFromDto(JobOpening job, CreateUpdateJobOpeningDto input)

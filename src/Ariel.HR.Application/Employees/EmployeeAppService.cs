@@ -486,16 +486,16 @@ namespace Ariel.HR.Employees
             var emp = await _employeeRepository.GetAsync(id);
 
             if (emp.IdentityUserId == null)
-                throw new BusinessException(
-                        "ArielHR:EmployeeHasNoIdentityUser",
-                        "This employee does not have a login account set up, so a reinvite email cannot be sent.")
+                throw new UserFriendlyException(
+                        "This employee does not have a login account set up, so a reinvite email cannot be sent.",
+                        "ArielHR:EmployeeHasNoIdentityUser")
                     .WithData("employeeId", id);
 
             var user = await _identityUserManager.FindByIdAsync(emp.IdentityUserId.ToString());
             if (user == null)
-                throw new BusinessException(
-                        "ArielHR:IdentityUserNotFound",
-                        "The login account linked to this employee could not be found.")
+                throw new UserFriendlyException(
+                        "The login account linked to this employee could not be found.",
+                        "ArielHR:IdentityUserNotFound")
                     .WithData("identityUserId", emp.IdentityUserId);
 
             // Reset the user's password to the default so the email credentials are valid
@@ -572,9 +572,9 @@ namespace Ariel.HR.Employees
             while (visited.Add(cursor))
             {
                 if (cursor == employeeId)
-                    throw new BusinessException(
-                        "ArielHR:EmployeeCannotReportToSelf",
-                        "An employee cannot report to themselves, whether directly or through a chain of managers. Please choose a different reporting manager.");
+                    throw new UserFriendlyException(
+                        "An employee cannot report to themselves, whether directly or through a chain of managers. Please choose a different reporting manager.",
+                        "ArielHR:EmployeeCannotReportToSelf");
 
                 var manager = await _employeeRepository.FindAsync(cursor);
                 if (manager?.ReportingManagerId == null) break;
@@ -585,29 +585,29 @@ namespace Ariel.HR.Employees
         private static async Task ValidatePayloadAsync(CreateUpdateEmployeeDto input)
         {
             if (input.FirstName.IsNullOrWhiteSpace())
-                throw new BusinessException("ArielHR:FirstNameRequired", "First name is required.");
+                throw new UserFriendlyException("First name is required.", "ArielHR:FirstNameRequired");
             if (input.LastName.IsNullOrWhiteSpace())
-                throw new BusinessException("ArielHR:LastNameRequired", "Last name is required.");
+                throw new UserFriendlyException("Last name is required.", "ArielHR:LastNameRequired");
             if (input.Email.IsNullOrWhiteSpace())
-                throw new BusinessException("ArielHR:EmailRequired", "Email is required.");
+                throw new UserFriendlyException("Email is required.", "ArielHR:EmailRequired");
             await Task.CompletedTask;
         }
 
         private async Task ValidateEmploymentFieldsAsync(CreateUpdateEmployeeDto input)
         {
             if (input.EmployeeCode.IsNullOrWhiteSpace())
-                throw new BusinessException("ArielHR:EmployeeCodeRequired", "Employee code is required.");
+                throw new UserFriendlyException("Employee code is required.", "ArielHR:EmployeeCodeRequired");
             //if (input.ExpectedJoiningDate == null)             throw new BusinessException("ArielHR:ExpectedJoiningDateRequired");
             if (input.EmploymentType.IsNullOrWhiteSpace())
-                throw new BusinessException("ArielHR:EmploymentTypeRequired", "Employment type is required.");
+                throw new UserFriendlyException("Employment type is required.", "ArielHR:EmploymentTypeRequired");
             if (!input.OrganizationId.HasValue || input.OrganizationId == Guid.Empty)
-                throw new BusinessException("ArielHR:OrganizationRequired", "Organization/department is required.");
+                throw new UserFriendlyException("Organization/department is required.", "ArielHR:OrganizationRequired");
             if (!input.DesignationId.HasValue || input.DesignationId == Guid.Empty)
-                throw new BusinessException("ArielHR:DesignationRequired", "Designation is required.");
+                throw new UserFriendlyException("Designation is required.", "ArielHR:DesignationRequired");
             if (!input.BranchId.HasValue)
-                throw new BusinessException("ArielHR:BranchRequired", "Branch is required.");
+                throw new UserFriendlyException("Branch is required.", "ArielHR:BranchRequired");
             if (!input.ShiftId.HasValue)
-                throw new BusinessException("ArielHR:ShiftRequired", "Shift is required.");
+                throw new UserFriendlyException("Shift is required.", "ArielHR:ShiftRequired");
 
             await _branchRepository.GetAsync(input.BranchId!.Value);
             await _shiftRepository.GetAsync(input.ShiftId!.Value);
@@ -627,14 +627,14 @@ namespace Ariel.HR.Employees
         {
             var query = await _employeeRepository.GetQueryableAsync();
             if (await query.AnyAsync(e => e.Email == email && e.Id != excludeId))
-                throw new BusinessException("ArielHR:DuplicateEmployeeEmail", DuplicateEmailMessage).WithData("Email", email);
+                throw new UserFriendlyException(DuplicateEmailMessage, "ArielHR:DuplicateEmployeeEmail").WithData("Email", email);
         }
 
         private async Task EnsureEmployeeCodeUniqueAsync(string code, Guid? excludeId = null)
         {
             var query = await _employeeRepository.GetQueryableAsync();
             if (await query.AnyAsync(e => e.EmployeeCode == code && e.Id != excludeId))
-                throw new BusinessException("ArielHR:DuplicateEmployeeCode", DuplicateEmployeeCodeMessage).WithData("EmployeeCode", code);
+                throw new UserFriendlyException(DuplicateEmployeeCodeMessage, "ArielHR:DuplicateEmployeeCode").WithData("EmployeeCode", code);
         }
 
         // ── Defense-in-depth: catches the rare race where two concurrent requests both pass the
@@ -661,11 +661,11 @@ namespace Ariel.HR.Employees
             {
                 var indexName = ExtractUniqueIndexName(ex);
                 if (indexName != null && UniqueIndexMessages.TryGetValue(indexName, out var friendly))
-                    throw new BusinessException(friendly.Code, friendly.Message);
+                    throw new UserFriendlyException(friendly.Message, friendly.Code);
 
-                throw new BusinessException(
-                    "ArielHR:DuplicateEntry",
-                    "This record conflicts with an existing one (a duplicate value was found for a field that must be unique). Please review the form and try again.");
+                throw new UserFriendlyException(
+                    "This record conflicts with an existing one (a duplicate value was found for a field that must be unique). Please review the form and try again.",
+                    "ArielHR:DuplicateEntry");
             }
         }
 
@@ -746,9 +746,9 @@ namespace Ariel.HR.Employees
             {
                 var existing = await _identityUserManager.FindByEmailAsync(input.Email);
                 if (existing != null && existing.Id != identityUser.Id)
-                    throw new BusinessException(
-                        "ArielHR:DuplicateIdentityEmail",
-                        "This email address is already used by another user account. Please use a different email.")
+                    throw new UserFriendlyException(
+                        "This email address is already used by another user account. Please use a different email.",
+                        "ArielHR:DuplicateIdentityEmail")
                         .WithData("Email", input.Email);
                 CheckIdentityResult(await _identityUserManager.SetEmailAsync(identityUser, input.Email));
                 CheckIdentityResult(await _identityUserManager.SetUserNameAsync(identityUser, input.Email));
@@ -765,11 +765,11 @@ namespace Ariel.HR.Employees
             if (!result.Succeeded)
             {
                 var details = string.Join("; ", result.Errors.Select(e => e.Description));
-                throw new BusinessException(
-                        "ArielHR:IdentityUserOperationFailed",
+                throw new UserFriendlyException(
                         details.IsNullOrWhiteSpace()
                             ? "The user account could not be updated. Please check the details and try again."
-                            : details)
+                            : details,
+                        "ArielHR:IdentityUserOperationFailed")
                     .WithData("Errors", details);
             }
         }

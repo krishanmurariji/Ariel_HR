@@ -52,9 +52,9 @@ namespace Ariel.HR.Employees
         {
             var employee = await _employeeAppService.GetMyProfileAsync();
             if (employee == null)
-                throw new BusinessException(
-                    "ArielHR:EmployeeProfileNotFound",
-                    "Your account is not linked to an employee record, so a profile cannot be shown.");
+                throw new UserFriendlyException(
+                    "Your account is not linked to an employee record, so a profile cannot be shown.",
+                    "ArielHR:EmployeeProfileNotFound");
 
             var result = new MyProfileDto { Employee = employee };
 

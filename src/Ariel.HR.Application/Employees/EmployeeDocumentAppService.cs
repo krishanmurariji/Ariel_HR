@@ -76,9 +76,9 @@ namespace Ariel.HR.Employees
         {
             var entity = await _repository.GetAsync(id);
             if (entity.FileContent == null || entity.FileContent.Length == 0)
-                throw new BusinessException(
-                    "ArielHR:DocumentHasNoFile",
-                    "No file was uploaded for this document.");
+                throw new UserFriendlyException(
+                    "No file was uploaded for this document.",
+                    "ArielHR:DocumentHasNoFile");
 
             return new EmployeeDocumentFileDto
             {
@@ -105,9 +105,9 @@ namespace Ariel.HR.Employees
             if (input.FileContentBase64.IsNullOrWhiteSpace()) return;
 
             if (input.ContentType.IsNullOrWhiteSpace() || !AllowedContentTypes.Contains(input.ContentType))
-                throw new BusinessException(
-                    "ArielHR:UnsupportedDocumentFileType",
-                    "Only JPG, PNG, or PDF files can be uploaded.");
+                throw new UserFriendlyException(
+                    "Only JPG, PNG, or PDF files can be uploaded.",
+                    "ArielHR:UnsupportedDocumentFileType");
 
             byte[] bytes;
             try
@@ -116,15 +116,15 @@ namespace Ariel.HR.Employees
             }
             catch (FormatException)
             {
-                throw new BusinessException(
-                    "ArielHR:InvalidDocumentFile",
-                    "The uploaded file could not be read. Please try uploading it again.");
+                throw new UserFriendlyException(
+                    "The uploaded file could not be read. Please try uploading it again.",
+                    "ArielHR:InvalidDocumentFile");
             }
 
             if (bytes.Length > MaxFileSizeBytes)
-                throw new BusinessException(
-                    "ArielHR:DocumentFileTooLarge",
-                    "The uploaded file is too large. Please upload a file smaller than 10 MB.");
+                throw new UserFriendlyException(
+                    "The uploaded file is too large. Please upload a file smaller than 10 MB.",
+                    "ArielHR:DocumentFileTooLarge");
 
             entity.FileContent = bytes;
             entity.ContentType = input.ContentType;

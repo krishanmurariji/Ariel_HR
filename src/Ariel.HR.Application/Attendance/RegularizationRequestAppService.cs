@@ -40,9 +40,9 @@ namespace Ariel.HR.Attendance
         private async Task<Employee> RequireCurrentEmployeeAsync()
         {
             if (CurrentUser.Id == null)
-                throw new Volo.Abp.UserFriendlyException("Not linked to an employee record.");
+                throw new Volo.Abp.UserFriendlyException("Your account is not linked to an employee record, so you can't submit or review attendance corrections.", "ArielHR:EmployeeProfileNotFound");
             var emp = await _employeeRepo.FindAsync(e => e.IdentityUserId == CurrentUser.Id);
-            return emp ?? throw new Volo.Abp.UserFriendlyException("Not linked to an employee record.");
+            return emp ?? throw new Volo.Abp.UserFriendlyException("Your account is not linked to an employee record, so you can't submit or review attendance corrections.", "ArielHR:EmployeeProfileNotFound");
         }
 
         private async Task<List<Guid>> GetManageableEmployeeIdsAsync(Guid managerId)
@@ -176,7 +176,14 @@ namespace Ariel.HR.Attendance
 
         public async Task<PagedResultDto<RegularizationRequestDto>> GetListAsync(RegularizationRequestFilterDto input)
         {
-            var employee = await RequireCurrentEmployeeAsync();
+            // Accounts that aren't employees (e.g. the tenant "admin") simply have no requests,
+            // the same as the leave list; erroring here made the page pop up an error on open.
+            var employee = CurrentUser.Id == null
+                ? null
+                : await _employeeRepo.FindAsync(e => e.IdentityUserId == CurrentUser.Id);
+            if (employee == null)
+                return new PagedResultDto<RegularizationRequestDto>(0, new List<RegularizationRequestDto>());
+
             var query = await _repo.GetQueryableAsync();
 
             if (input.TeamView)
