@@ -30,16 +30,16 @@ Repository secrets (Settings → Secrets and variables → Actions):
 | `DEMO_USER_PASSWORD` | Optional but recommended with demo data. Password for the demo employees (becomes `App:DemoUserPassword`); without it they get the public default |
 
 The workflow writes these into `appsettings.secrets.json` in the published files. That file is loaded
-after environment variables, so for the connection string, certificate passphrase and string-encryption
-passphrase the GitHub secrets win over anything set in the MonsterASP panel. Other settings, such as
-`App__DemoUserPassword`, go in the panel: Websites → your site → **Scripting → Environment variables**.
+after environment variables, so for the connection string, certificate passphrase, string-encryption
+passphrase and demo password the GitHub secrets win over anything set in the MonsterASP panel. Other
+settings go in the panel: Websites → your site → **Scripting → Environment variables**.
 
 Before the first deploy:
 
 1. Create the website and an MSSQL database on MonsterASP (section 2, steps 1–3; remote access isn't needed).
 2. Create `openiddict.pfx` and the passphrases (section 3). `CERT_PASSPHRASE` must be the passphrase
    the `.pfx` was exported with.
-3. Add the secrets above, and set `App__DemoUserPassword` in the MonsterASP panel (see *Demo data* below).
+3. Add the secrets above, including `DEMO_USER_PASSWORD` if the site seeds demo data (see *Demo data* below).
 4. Run the workflow, then open a support ticket so MonsterASP enables HTTPS (free plan; see section 6).
    Login doesn't work until HTTPS is on.
 
@@ -71,8 +71,8 @@ Log in with tenant **Ariel** selected (the "switch tenant" link on the login pag
 | `karan.singh@arielhr.demo` | `1q2w3E*` | Software Engineer, self-service only |
 
 Every demo employee is `firstname.lastname@arielhr.demo` with the same password.
-Those passwords are the public framework default: on a hosted site set `App__DemoUserPassword` before the first
-start, change the `admin` password after logging in, and see the hardening checklist in the [README](README.md#4-security).
+Those passwords are the public framework default: on a hosted site set the `DEMO_USER_PASSWORD` secret
+(`App__DemoUserPassword` for Option 2) before the first start, change the `admin` password after logging in, and see the hardening checklist in the [README](README.md#4-security).
 Seeding runs once: if the Ariel tenant already has employees it is skipped. Set `App:SeedDemoData` to
 `false` once real data is entered.
 
