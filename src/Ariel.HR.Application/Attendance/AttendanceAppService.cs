@@ -91,7 +91,7 @@ namespace Ariel.HR.Attendance
             if (existing != null)
             {
                 if (existing.CheckInTime.HasValue)
-                    throw new Volo.Abp.BusinessException("ArielHR:AlreadyCheckedIn");
+                    throw new Volo.Abp.UserFriendlyException("You are already checked in for today.", "ArielHR:AlreadyCheckedIn");
                 existing.CheckIn(DateTime.Now);
                 await _attendanceRepo.UpdateAsync(existing, autoSave: true);
                 return await MapToDtoWithRegAsync(existing);
@@ -118,7 +118,7 @@ namespace Ariel.HR.Attendance
                          && a.CheckOutTime == null)
                 .OrderByDescending(a => a.AttendanceDate)
                 .FirstOrDefaultAsync()
-                ?? throw new Volo.Abp.BusinessException("ArielHR:NotCheckedIn");
+                ?? throw new Volo.Abp.UserFriendlyException("You haven't checked in today, so there is nothing to check out from. Please check in first.", "ArielHR:NotCheckedIn");
 
             // Block if this log's attendance was set via an approved regularization
             if (log.RegularizationRequestId.HasValue)

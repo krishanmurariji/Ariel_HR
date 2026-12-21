@@ -317,7 +317,7 @@ export class AttendanceListComponent implements OnInit {
   doCheckIn() {
     if (this.isCheckingIn) return;
     this.isCheckingIn = true;
-    this.rest.request<any,any>({ method:'POST', url:'/api/app/attendance/check-in', body:{} })
+    this.rest.request<any,any>({ method:'POST', url:'/api/app/attendance/check-in', body:{} }, { skipHandleError: true })
       .subscribe({
         next: log => {
           this.isCheckingIn = false;
@@ -330,7 +330,8 @@ export class AttendanceListComponent implements OnInit {
         error: (err:any) => {
           this.isCheckingIn = false;
           const msg = err?.error?.error?.message||'';
-          if (msg.includes('AlreadyCheckedIn')) this.showToast('warning','You are already checked in for today.');
+          const code = err?.error?.error?.code||'';
+          if (code === 'ArielHR:AlreadyCheckedIn' || msg.includes('AlreadyCheckedIn')) this.showToast('warning','You are already checked in for today.');
           else if (msg.includes('unfinished check-in')) this.showToast('warning', msg);
           else this.showToast('error', msg||'Check-in failed.');
         }
@@ -369,7 +370,7 @@ export class AttendanceListComponent implements OnInit {
     this.isCheckingOut = true;
     this.showEarlyModal = false;
     const wasPreviousDay = this.openLogIsPreviousDay;
-    this.rest.request<any,any>({ method:'POST', url:'/api/app/attendance/check-out', body:{} })
+    this.rest.request<any,any>({ method:'POST', url:'/api/app/attendance/check-out', body:{} }, { skipHandleError: true })
       .subscribe({
         next: log => {
           this.isCheckingOut = false;
@@ -387,7 +388,8 @@ export class AttendanceListComponent implements OnInit {
         error: (err:any) => {
           this.isCheckingOut = false;
           const msg = err?.error?.error?.message||'';
-          if (msg.includes('NotCheckedIn')) this.showToast('warning','Please check in first.');
+          const code = err?.error?.error?.code||'';
+          if (code === 'ArielHR:NotCheckedIn' || msg.includes('NotCheckedIn')) this.showToast('warning','Please check in first.');
           else if (msg.includes('AlreadyCheckedOut')) this.showToast('warning','You have already checked out today.');
           else this.showToast('error', msg||'Check-out failed.');
         }

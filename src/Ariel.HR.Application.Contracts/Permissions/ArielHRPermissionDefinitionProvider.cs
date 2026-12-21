@@ -69,13 +69,16 @@ namespace Ariel.HR.Permissions
             candidates.AddChild(ArielHRPermissions.Recruitment.Candidates.Create,             L("Permission:Create"));
             candidates.AddChild(ArielHRPermissions.Recruitment.Candidates.Edit,               L("Permission:Edit"));
 
-            //// Job Applications — child of Recruitment
-            //var jobApplications = recruitment.AddChild(
-            //    ArielHRPermissions.Recruitment.JobApplications.Default,
-            //    L("Permission:JobApplications")
-            //);
-            //jobApplications.AddChild(ArielHRPermissions.Recruitment.JobApplications.Create,             L("Permission:Create"));
-            //jobApplications.AddChild(ArielHRPermissions.Recruitment.JobApplications.Edit,               L("Permission:Edit"));
+            // Job Applications — child of Recruitment. RecruitmentAppService and the Angular
+            // Job Applications page require these; while they were undefined the page was
+            // unreachable and every job-application action failed with HTTP 500.
+            var jobApplications = recruitment.AddChild(
+                ArielHRPermissions.Recruitment.JobApplications.Default,
+                L("Permission:JobApplications")
+            );
+            jobApplications.AddChild(ArielHRPermissions.Recruitment.JobApplications.Create,             L("Permission:Create"));
+            jobApplications.AddChild(ArielHRPermissions.Recruitment.JobApplications.Edit,               L("Permission:Edit"));
+            jobApplications.AddChild(ArielHRPermissions.Recruitment.JobApplications.Delete,             L("Permission:Delete"));
 
             #endregion
 
@@ -121,7 +124,7 @@ namespace Ariel.HR.Permissions
             var assets = setup.AddChild(ArielHRPermissions.Setup.Assets.Default, L("Permission:Assets"));
             assets.AddChild(ArielHRPermissions.Setup.Assets.Create, L("Permission:Create"));
             assets.AddChild(ArielHRPermissions.Setup.Assets.Edit, L("Permission:Edit"));
-            //assets.AddChild(ArielHRPermissions.Setup.Assets.Delete, L("Permission:Delete"));
+            assets.AddChild(ArielHRPermissions.Setup.Assets.Delete, L("Permission:Delete")); // required by AssetAppService.DeleteAsync
 
             var departments = setup.AddChild(ArielHRPermissions.Setup.Departments.Default, L("Permission:Departments"));
             departments.AddChild(ArielHRPermissions.Setup.Departments.Create, L("Permission:Create"));

@@ -43,6 +43,14 @@ namespace Ariel.HR.Leaves
         /// Resolves the Employee entity for the currently logged-in identity user.
         /// Returns null when the user has no associated Employee record (e.g. host admin).
         /// </summary>
+        // Leave type arrives as text from the client; an empty or unknown value used to crash Enum.Parse (HTTP 500).
+        private static LeaveType ParseLeaveType(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value) || !Enum.TryParse<LeaveType>(value, true, out var type) || !Enum.IsDefined(type))
+                throw new Volo.Abp.UserFriendlyException("Please choose a valid leave type.", "ArielHR:InvalidLeaveType");
+            return type;
+        }
+
         private async Task<Employee?> GetCurrentEmployeeAsync()
         {
             if (CurrentUser.Id == null) return null;
@@ -125,7 +133,7 @@ namespace Ariel.HR.Leaves
                 ?? throw new Volo.Abp.UserFriendlyException(
                     "This action requires an employee profile. Your account is not linked to an employee record.");
 
-            var leaveType = Enum.Parse<LeaveType>(input.LeaveType, true);
+            var leaveType = ParseLeaveType(input.LeaveType);
 
             var requestedDays = input.IsHalfDay
                 ? 0.5
@@ -136,7 +144,9 @@ namespace Ariel.HR.Leaves
                       && b.Year == input.FromDate.Year);
 
             if (balance == null || balance.Available < requestedDays)
-                throw new Volo.Abp.BusinessException("ArielHR:InsufficientLeaveBalance");   
+                throw new Volo.Abp.UserFriendlyException(
+                    $"Not enough {leaveType} leave: {balance?.Available ?? 0:0.#} day(s) available, {requestedDays:0.#} requested.",
+                    "ArielHR:InsufficientLeaveBalance");
 
             var request = new LeaveRequest(
                 GuidGenerator.Create(), emp.Id, leaveType,
@@ -173,7 +183,7 @@ namespace Ariel.HR.Leaves
 
             var oldLeaveType = request.LeaveType;
             var oldDays = request.NumberOfDays;
-            var newLeaveType = Enum.Parse<LeaveType>(input.LeaveType, true);
+            var newLeaveType = ParseLeaveType(input.LeaveType);
             var newDays = input.IsHalfDay
                 ? 0.5
                 : (input.ToDate.Date - input.FromDate.Date).TotalDays + 1;
@@ -197,7 +207,9 @@ namespace Ariel.HR.Leaves
                      && b.Year == input.FromDate.Year);
 
             if (newBalance == null || newBalance.Available < newDays)
-                throw new Volo.Abp.BusinessException("ArielHR:InsufficientLeaveBalance");
+                throw new Volo.Abp.UserFriendlyException(
+                    $"Not enough {newLeaveType} leave: {newBalance?.Available ?? 0:0.#} day(s) available, {newDays:0.#} requested.",
+                    "ArielHR:InsufficientLeaveBalance");
 
             newBalance.Pending += newDays;
             await _balanceRepo.UpdateAsync(newBalance, autoSave: false);
@@ -402,7 +414,7 @@ namespace Ariel.HR.Leaves
 
         public async Task<LeaveBalanceDto> AllocateAsync(AllocateLeaveBalanceDto input)
         {
-            var leaveType = Enum.Parse<LeaveType>(input.LeaveType, true);
+            var leaveType = ParseLeaveType(input.LeaveType);
             var existing = await _balanceRepo.FirstOrDefaultAsync(
                 b => b.EmployeeId == input.EmployeeId && b.LeaveType == leaveType && b.Year == input.Year);
 

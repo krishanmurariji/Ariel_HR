@@ -18,6 +18,14 @@ namespace Ariel.HR.Performance
         private readonly IRepository<PerformanceGoal, Guid> _goalRepo;
         private readonly IRepository<Appraisal, Guid> _appraisalRepo;
 
+        // Sent as text by the client; an empty or unknown value used to crash Enum.Parse (HTTP 500).
+        private static Rating ParseRating(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value) || !Enum.TryParse<Rating>(value, true, out var parsed) || !Enum.IsDefined(parsed))
+                throw new Volo.Abp.UserFriendlyException("Please choose a valid rating.", "ArielHR:InvalidRating");
+            return parsed;
+        }
+
         public PerformanceAppService(
             IRepository<PerformanceGoal, Guid> goalRepo,
             IRepository<Appraisal, Guid> appraisalRepo)
@@ -114,8 +122,8 @@ namespace Ariel.HR.Performance
         public async Task<AppraisalDto> ReviewAppraisalAsync(Guid id, ReviewAppraisalDto input)
         {
             var appraisal = await _appraisalRepo.GetAsync(id);
-            appraisal.ManagerRating = Enum.Parse<Rating>(input.ManagerRating, true);
-            appraisal.FinalRating = Enum.Parse<Rating>(input.FinalRating, true);
+            appraisal.ManagerRating = ParseRating(input.ManagerRating);
+            appraisal.FinalRating = ParseRating(input.FinalRating);
             appraisal.ManagerComments = input.ManagerComments;
             //appraisal.SalaryHikePercent = input.SalaryHikePercent;
             appraisal.Status = AppraisalStatus.Reviewed;

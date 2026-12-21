@@ -52,15 +52,18 @@ namespace Ariel.HR.Payroll
         [Authorize(ArielHRPermissions.Payroll.Runs.Default)]
         public async Task<PayrollRunDto> InitiatePayrollRunAsync(int month, int year)
         {
+            if (month < 1 || month > 12 || year < 2000 || year > 2100)
+                throw new Volo.Abp.UserFriendlyException("Please choose a valid month and year for the payroll run.", "ArielHR:InvalidPayrollPeriod");
+
             // ── Guard: duplicate run ─────────────────────────────────────────
             var existing = await _payrollRunRepo.FirstOrDefaultAsync(p => p.Month == month && p.Year == year);
             if (existing != null)
-                throw new Volo.Abp.BusinessException("ArielHR:PayrollAlreadyExists");
+                throw new Volo.Abp.UserFriendlyException($"A payroll run for {month:00}/{year} already exists.", "ArielHR:PayrollAlreadyExists");
 
             // ── Guard: cannot run payroll for a future month ─────────────────
             var today = DateTime.Today;
             if (year > today.Year || (year == today.Year && month > today.Month))
-                throw new Volo.Abp.BusinessException("ArielHR:PayrollFutureMonth");
+                throw new Volo.Abp.UserFriendlyException($"Payroll can't be run for a future month ({month:00}/{year}).", "ArielHR:PayrollFutureMonth");
 
             var run = new PayrollRun(GuidGenerator.Create(), month, year, CurrentTenant.Id);
 

@@ -124,6 +124,14 @@ namespace Ariel.HR.Employees
 
         // ── GET MY PROFILE ──────────────────────────────────────────────────
 
+        // Sent as text by the client; an empty or unknown value used to crash Enum.Parse (HTTP 500).
+        private static EmploymentType ParseEmploymentType(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value) || !Enum.TryParse<EmploymentType>(value, true, out var parsed) || !Enum.IsDefined(parsed))
+                throw new Volo.Abp.UserFriendlyException("Please choose a valid employment type.", "ArielHR:InvalidEmploymentType");
+            return parsed;
+        }
+
         [Authorize]
         public async Task<EmployeeDto?> GetMyProfileAsync()
         {
@@ -148,7 +156,7 @@ namespace Ariel.HR.Employees
             var query = await _employeeRepository.WithDetailsAsync(e => e.JobApplications);
             var emp = await query.FirstOrDefaultAsync(e => e.Id == id);
 
-            if (emp == null) throw new NullReferenceException("typeof(Employee)");
+            if (emp == null) throw new Volo.Abp.Domain.Entities.EntityNotFoundException(typeof(Employee), id);
 
             return MapToDto(emp,
                 await _branchRepository.GetListAsync(),
@@ -231,7 +239,7 @@ namespace Ariel.HR.Employees
             if (rootEmployeeId.HasValue)
             {
                 if (!lookup.TryGetValue(rootEmployeeId.Value, out var rootEmp))
-                    throw new Volo.Abp.BusinessException("ArielHR:EmployeeNotFound", "The specified employee could not be found.");
+                    throw new Volo.Abp.UserFriendlyException("The specified employee could not be found.", "ArielHR:EmployeeNotFound");
 
                 root = BuildNode(rootEmp);
             }
@@ -305,7 +313,7 @@ namespace Ariel.HR.Employees
                     input.ExpectedJoiningDate,
                     input.OrganizationId,
                     input.DesignationId,
-                    Enum.Parse<EmploymentType>(input.EmploymentType!, true),
+                    ParseEmploymentType(input.EmploymentType),
                     CurrentTenant.Id);
 
                 employee.BranchId = input.BranchId;
@@ -363,7 +371,7 @@ namespace Ariel.HR.Employees
                 emp.ConvertToEmployee(
                     input.EmployeeCode!,
                     input.ExpectedJoiningDate!.Value,
-                    Enum.Parse<EmploymentType>(input.EmploymentType!, true),
+                    ParseEmploymentType(input.EmploymentType),
                     input.OrganizationId!.Value,
                     input.DesignationId!.Value,
                     input.BranchId,
@@ -381,7 +389,7 @@ namespace Ariel.HR.Employees
                 emp.UpdatePersonalInfo(input.FirstName, input.LastName, input.Phone, input.DateOfBirth,
                     input.Gender, input.PermanentAddress, input.CurrentAddress);
                 emp.UpdateEmploymentInfo(input.EmployeeCode, input.Email, input.ExpectedJoiningDate,
-                    Enum.Parse<EmploymentType>(input.EmploymentType!, true));
+                    ParseEmploymentType(input.EmploymentType));
                 emp.DepartmentId = input.OrganizationId;
                 emp.DesignationId = input.DesignationId;
                 emp.BranchId = input.BranchId;

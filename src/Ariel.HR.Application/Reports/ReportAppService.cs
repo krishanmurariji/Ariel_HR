@@ -99,6 +99,22 @@ namespace Ariel.HR.Reports
 
         // ── Dashboard Summary ─────────────────────────────────────────────────
 
+        // Reports take month/year from the query string. Without them (or with junk) they used to
+        // build "year 0, month 0" and fail with a 500; answer with a readable message instead.
+        private static DateTime ReportMonthStart(int year, int month)
+        {
+            if (month < 1 || month > 12)
+                throw new Volo.Abp.UserFriendlyException("Please choose a month between 1 and 12.", "ArielHR:InvalidReportMonth");
+            return ReportYearStart(year).AddMonths(month - 1);
+        }
+
+        private static DateTime ReportYearStart(int year)
+        {
+            if (year < 2000 || year > 2100)
+                throw new Volo.Abp.UserFriendlyException("Please choose a year between 2000 and 2100.", "ArielHR:InvalidReportYear");
+            return new DateTime(year, 1, 1);
+        }
+
         /// <summary>
         /// Reachable by every authenticated user (it's the dashboard homepage) — the
         /// pending-approvals figure is only populated for users who actually have
@@ -274,7 +290,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Default)]
         public async Task<HeadcountReportDto> GetHeadcountReportAsync(int month, int year)
         {
-            var from      = new DateTime(year, month, 1);
+            var from      = ReportMonthStart(year, month);
             var to        = from.AddMonths(1).AddDays(-1);
             var employees = await _employeeRepo.GetListAsync();
             var deptMap   = await GetDeptMapAsync();
@@ -304,7 +320,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Attendance)]
         public async Task<AttendanceReportDto> GetAttendanceReportAsync(int month, int year)
         {
-            var from = new DateTime(year, month, 1);
+            var from = ReportMonthStart(year, month);
             var to   = from.AddMonths(1).AddDays(-1);
             var logs = await _attendanceRepo.GetListAsync(a => a.AttendanceDate >= from && a.AttendanceDate <= to);
 
@@ -329,7 +345,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Attendance)]
         public async Task<AttendanceSummaryReportDto> GetAttendanceSummaryAsync(int month, int year)
         {
-            var from      = new DateTime(year, month, 1);
+            var from      = ReportMonthStart(year, month);
             var to        = from.AddMonths(1).AddDays(-1);
             var logs      = await _attendanceRepo.GetListAsync(a => a.AttendanceDate >= from && a.AttendanceDate <= to);
             var employees = await _employeeRepo.GetListAsync(e => e.IsActive && !e.IsCandidate);
@@ -380,7 +396,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Attendance)]
         public async Task<LateArrivalReportDto> GetLateArrivalsAsync(int month, int year)
         {
-            var from      = new DateTime(year, month, 1);
+            var from      = ReportMonthStart(year, month);
             var to        = from.AddMonths(1).AddDays(-1);
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.CheckInTime.HasValue
@@ -429,7 +445,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Attendance)]
         public async Task<EarlyExitReportDto> GetEarlyExitsAsync(int month, int year)
         {
-            var from      = new DateTime(year, month, 1);
+            var from      = ReportMonthStart(year, month);
             var to        = from.AddMonths(1).AddDays(-1);
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.CheckOutTime.HasValue
@@ -477,7 +493,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Attendance)]
         public async Task<OvertimeReportDto> GetOvertimeAsync(int month, int year)
         {
-            var from      = new DateTime(year, month, 1);
+            var from      = ReportMonthStart(year, month);
             var to        = from.AddMonths(1).AddDays(-1);
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.WorkedHours.HasValue);
@@ -524,7 +540,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Attendance)]
         public async Task<RegularizationReportDto> GetRegularizationReportAsync(int month, int year)
         {
-            var from      = new DateTime(year, month, 1);
+            var from      = ReportMonthStart(year, month);
             var to        = from.AddMonths(1).AddDays(-1);
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to
@@ -568,7 +584,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Attendance)]
         public async Task<AbsenteeismTrendDto> GetAbsenteeismTrendAsync(int year)
         {
-            var from      = new DateTime(year, 1, 1);
+            var from      = ReportYearStart(year);
             var to        = new DateTime(year, 12, 31);
             var logs      = await _attendanceRepo.GetListAsync(
                 a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.Status == "Absent");
@@ -651,7 +667,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Leave)]
         public async Task<LeaveReportDto> GetLeaveReportAsync(int month, int year)
         {
-            var from   = new DateTime(year, month, 1);
+            var from   = ReportMonthStart(year, month);
             var to     = from.AddMonths(1).AddDays(-1);
             var leaves = await _leaveRepo.GetListAsync(l => l.FromDate >= from && l.FromDate <= to);
 
@@ -670,7 +686,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Leave)]
         public async Task<LeaveSummaryReportDto> GetLeaveSummaryAsync(int month, int year)
         {
-            var from      = new DateTime(year, month, 1);
+            var from      = ReportMonthStart(year, month);
             var to        = from.AddMonths(1).AddDays(-1);
             var leaves    = await _leaveRepo.GetListAsync(
                 l => l.FromDate >= from && l.FromDate <= to && l.Status == LeaveStatus.Approved);
@@ -767,7 +783,7 @@ namespace Ariel.HR.Reports
         [Authorize(ArielHRPermissions.Reports.Leave)]
         public async Task<LeaveTrendDto> GetLeaveTrendAsync(int year)
         {
-            var from   = new DateTime(year, 1, 1);
+            var from   = ReportYearStart(year);
             var to     = new DateTime(year, 12, 31);
             var leaves = await _leaveRepo.GetListAsync(l => l.FromDate >= from && l.FromDate <= to);
 
