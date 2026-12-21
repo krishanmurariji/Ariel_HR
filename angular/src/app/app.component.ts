@@ -6,7 +6,9 @@ import { LoaderBarComponent } from '@abp/ng.theme.shared';
   selector: 'app-root',
   template: `
     <abp-loader-bar />
-    <abp-dynamic-layout />
+    <!-- Pages not registered in RoutesService (e.g. /my-profile, /home) would otherwise get the
+         *empty* layout: no menu, and the cards sit on the theme's dark page background. -->
+    <abp-dynamic-layout defaultLayout="application" />
   `,
   imports: [LoaderBarComponent, DynamicLayoutComponent],
 })
