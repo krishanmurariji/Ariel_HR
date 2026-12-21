@@ -135,6 +135,7 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
             {
                 Logger.LogInformation("Demo data: tenant '{Tenant}' already has employees, skipping.", tenantName);
                 await EnsureSeparateCeoLoginAsync();
+                await EnsureJobApplicationPermissionsAsync();
                 return;
             }
 
@@ -366,6 +367,9 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
         return (ous, roles);
     }
 
+    private static readonly string[] HrRoles =
+        { "Chief Executive Officer", "HR Manager", "HR Executive", "Talent Acquisition Specialist" };
+
     private async Task SeedRolePermissionsAsync(Dictionary<string, IdentityRole> roles)
     {
         var definitionManager = _sp.GetRequiredService<IPermissionDefinitionManager>();
@@ -392,12 +396,10 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
             p.StartsWith("ArielHR.Payroll", StringComparison.Ordinal) || p == "ArielHR.Reports.Payroll")).ToArray();
 
         var managerRoles = new[] { "Engineering Manager", "Sales Manager", "Operations Manager" };
-        var hrRoles = new[] { "Chief Executive Officer", "HR Manager", "HR Executive", "Talent Acquisition Specialist" };
-
         foreach (var (name, role) in roles)
         {
             IEnumerable<string> grants =
-                hrRoles.Contains(name) ? appPermissions :
+                HrRoles.Contains(name) ? appPermissions :
                 name == "Finance Manager" ? finance :
                 managerRoles.Contains(name) ? manager :
                 self;
@@ -637,6 +639,40 @@ public class HRDemoDataSeedContributor : IDataSeedContributor, ITransientDepende
     /// pure system account. Needs App:DemoUserPassword so no account with the public
     /// default password is created on a deployed site. Safe to run repeatedly.
     /// </summary>
+    /// <summary>
+    /// The Job Applications permissions were defined after some sites were seeded, so the
+    /// HR roles there never got them. Grants them once per role; the role is then marked,
+    /// so a permission an administrator removes later is not added back on the next start.
+    /// </summary>
+    private async Task EnsureJobApplicationPermissionsAsync()
+    {
+        const string marker = "ArielHR:JobApplicationPermissionsGranted";
+        var definitionManager = _sp.GetRequiredService<IPermissionDefinitionManager>();
+        var defined = (await definitionManager.GetPermissionsAsync()).Select(p => p.Name).ToHashSet();
+        var permissions = new[]
+        {
+            "ArielHR.Recruitment.JobApplications",
+            "ArielHR.Recruitment.JobApplications.Create",
+            "ArielHR.Recruitment.JobApplications.Edit",
+            "ArielHR.Recruitment.JobApplications.Delete",
+        }.Where(defined.Contains).ToList();
+        if (permissions.Count == 0) return;
+
+        var roleRepo = _sp.GetRequiredService<IIdentityRoleRepository>();
+        var permissionSeeder = _sp.GetRequiredService<IPermissionDataSeeder>();
+        foreach (var roleName in HrRoles)
+        {
+            var role = await roleRepo.FindByNormalizedNameAsync(roleName.ToUpperInvariant());
+            if (role == null || role.GetProperty(marker, false)) continue;
+
+            await permissionSeeder.SeedAsync(RolePermissionValueProvider.ProviderName, role.Name, permissions, _tenantId);
+            role.SetProperty(marker, true);
+            await roleRepo.UpdateAsync(role);
+            Logger.LogInformation("Demo data: granted the Job Applications permissions to the '{Role}' role.", role.Name);
+        }
+        await SaveAsync();
+    }
+
     private async Task EnsureSeparateCeoLoginAsync()
     {
         var spec = EmployeeSpecs.First(x => x.Code == "AT001");
